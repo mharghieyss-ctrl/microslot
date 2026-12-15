@@ -179,6 +179,33 @@
                 </div>
             </div>
 
+            <!-- Real-Time Application Status Checker Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6">
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-100 flex-shrink-0">
+                            <i data-lucide="search-check" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-slate-900 text-sm sm:text-base">Already Registered? Check Application Status</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Enter your Reference ID (e.g., <span class="font-mono font-semibold text-slate-700">SCH-2026-8412</span>) or registered email to see if your slot is Verified, Reserved, or Rejected.</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="handleStatusLookup(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
+                        <input type="text" id="status-lookup-input" required placeholder="Reference ID or Email address..."
+                            class="w-full sm:w-64 rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                        <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm whitespace-nowrap">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                            <span>Check Status</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Dynamic Status Lookup Result Box -->
+                <div id="status-lookup-result" class="hidden mt-4 pt-4 border-t border-slate-100"></div>
+            </div>
+
             <!-- Alert / Notification Banner (Hidden by default) -->
             <div id="form-alert-banner" class="hidden rounded-2xl p-4 border flex items-start gap-3 transition-all">
                 <i id="form-alert-icon" data-lucide="alert-circle" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
@@ -981,6 +1008,7 @@
         let useCloudSync = false;
         let fsOps = null;
         let activeStaffSessionId = sessionStorage.getItem(SESSION_KEY_STAFF_ID) || null;
+        let lastLookupQuery = '';
 
         const ROLE_PERMISSIONS = {
             admin: {
@@ -1378,6 +1406,7 @@
                     appState.applicants = list;
                     saveLocalState();
                     refreshAllUI();
+                    if (lastLookupQuery) renderStatusLookup(lastLookupQuery);
                 });
 
                 fsMod.onSnapshot(fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'waitlist'), (snap) => {
@@ -1387,6 +1416,7 @@
                     appState.waitlist = list;
                     saveLocalState();
                     refreshAllUI();
+                    if (lastLookupQuery) renderStatusLookup(lastLookupQuery);
                 });
 
                 fsMod.onSnapshot(staffColRef, (snap) => {
@@ -1576,6 +1606,101 @@
         }
 
         // =========================================================
+        // APPLICANT APPLICATION STATUS LOOKUP
+        // =========================================================
+        function handleStatusLookup(e) {
+            e.preventDefault();
+            const q = document.getElementById('status-lookup-input').value.trim();
+            if (!q) return;
+            lastLookupQuery = q;
+            renderStatusLookup(q);
+        }
+
+        function renderStatusLookup(query) {
+            const resultBox = document.getElementById('status-lookup-result');
+            if (!resultBox) return;
+
+            const normalized = query.toLowerCase();
+            const match = appState.applicants.find(
+                a => a.refId.toLowerCase() === normalized || a.email.toLowerCase() === normalized
+            );
+
+            resultBox.classList.remove('hidden');
+
+            if (match) {
+                let statusCardStyle = 'bg-indigo-50/70 border-indigo-200 text-indigo-950';
+                let badgeStyle = 'bg-indigo-600 text-white';
+                let explanation = 'Your slot is currently reserved and awaiting document review by the scholarship registrar.';
+
+                if (match.status === 'Verified Scholar') {
+                    statusCardStyle = 'bg-emerald-50 border-emerald-200 text-emerald-950';
+                    badgeStyle = 'bg-emerald-600 text-white';
+                    explanation = 'Congratulations! Your application and credentials have been officially verified by the scholarship committee.';
+                } else if (match.status === 'Rejected') {
+                    statusCardStyle = 'bg-rose-50 border-rose-200 text-rose-950';
+                    badgeStyle = 'bg-rose-600 text-white';
+                    explanation = 'Your application did not pass verification and your reserved slot has been released back to the pool.';
+                }
+
+                resultBox.innerHTML = `
+                    <div class="rounded-xl border p-4 ${statusCardStyle} flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-white/80 text-slate-800 border border-slate-200">${escapeHtml(match.refId)}</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeStyle}">${escapeHtml(match.status)}</span>
+                            </div>
+                            <p class="font-display font-bold text-sm sm:text-base">${escapeHtml(match.fullName)} — <span class="font-normal text-xs">${escapeHtml(match.school)}</span></p>
+                            <p class="text-xs opacity-90">${explanation}</p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            <button type="button" onclick="viewReceiptByRefId('${match.refId}')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold shadow-xs transition">
+                                View / Print Receipt
+                            </button>
+                            <button type="button" onclick="clearStatusLookup()" class="px-2.5 py-2 rounded-xl text-xs font-semibold opacity-70 hover:opacity-100">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const wlIdx = appState.waitlist.findIndex(w => w.email.toLowerCase() === normalized);
+            if (wlIdx !== -1) {
+                const w = appState.waitlist[wlIdx];
+                resultBox.innerHTML = `
+                    <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-950 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div class="space-y-1">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-600 text-white">PRIORITY WAITLIST — POSITION #${wlIdx + 1}</span>
+                            <p class="font-display font-bold text-sm sm:text-base mt-1">${escapeHtml(w.name)} (${escapeHtml(w.email)})</p>
+                            <p class="text-xs opacity-90">You are currently #${wlIdx + 1} in the queue. If a primary slot opens up, an organizer will promote your entry.</p>
+                        </div>
+                        <button type="button" onclick="clearStatusLookup()" class="px-3 py-1.5 rounded-xl bg-white border border-amber-200 text-xs font-semibold self-start sm:self-center">Close</button>
+                    </div>
+                `;
+                return;
+            }
+
+            resultBox.innerHTML = `
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700 flex items-center justify-between gap-3">
+                    <span>No registration or waitlist record matched <strong>"${escapeHtml(query)}"</strong>. Please check your Reference ID or email address.</span>
+                    <button type="button" onclick="clearStatusLookup()" class="text-slate-500 hover:text-slate-800 font-semibold">Dismiss</button>
+                </div>
+            `;
+        }
+
+        function clearStatusLookup() {
+            lastLookupQuery = '';
+            document.getElementById('status-lookup-input').value = '';
+            document.getElementById('status-lookup-result').classList.add('hidden');
+        }
+
+        function viewReceiptByRefId(refId) {
+            const match = appState.applicants.find(a => a.refId === refId);
+            if (match) displayReceipt(match);
+        }
+
+        // =========================================================
         // APPLICANT REGISTRATION & WAITLIST HANDLERS
         // =========================================================
         function showAlert(type, title, message) {
@@ -1700,7 +1825,7 @@
             document.getElementById('rec-dob').textContent = record.dob;
             document.getElementById('rec-email').textContent = record.email;
             document.getElementById('rec-phone').textContent = record.phone;
-            document.getElementById('rec-slot-num').textContent = `Slot #${record.slotNumber} of ${appState.maxSlots} (Verified)`;
+            document.getElementById('rec-slot-num').textContent = `Slot #${record.slotNumber} of ${appState.maxSlots} (${record.status})`;
             document.getElementById('rec-school').textContent = record.school;
             document.getElementById('rec-course-year').textContent = `${record.course} — ${record.yearLevel}`;
             document.getElementById('rec-gpa').textContent = record.gpa;
@@ -2295,5 +2420,3 @@
     </script>
 </body>
 </html>
-```
-
