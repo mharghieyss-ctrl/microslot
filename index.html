@@ -339,50 +339,6 @@
                         </div>
                     </div>
 
-                    <!-- Section 2: Academic Profile -->
-                    <div>
-                        <h3 class="font-display text-base font-bold text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
-                            <span class="w-6 h-6 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold flex items-center justify-center">2</span>
-                            Academic Standing & Enrollment
-                        </h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mt-4">
-                            <div>
-                                <label for="school" class="block text-xs font-semibold text-slate-700 mb-1.5">School / College / University <span class="text-rose-500">*</span></label>
-                                <input type="text" id="school" name="school" required placeholder="e.g., University of the Philippines / State College"
-                                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-school">Please enter your institution name.</p>
-                            </div>
-
-                            <div>
-                                <label for="course" class="block text-xs font-semibold text-slate-700 mb-1.5">Degree Course / Program <span class="text-rose-500">*</span></label>
-                                <input type="text" id="course" name="course" required placeholder="e.g., BS Computer Science"
-                                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-course">Please enter your degree or program.</p>
-                            </div>
-
-                            <div>
-                                <label for="yearLevel" class="block text-xs font-semibold text-slate-700 mb-1.5">Incoming Year Level <span class="text-rose-500">*</span></label>
-                                <select id="yearLevel" name="yearLevel" required
-                                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                    <option value="">Select Year Level...</option>
-                                    <option value="1st Year (Incoming Freshman)">1st Year (Incoming Freshman)</option>
-                                    <option value="2nd Year (Sophomore)">2nd Year (Sophomore)</option>
-                                    <option value="3rd Year (Junior)">3rd Year (Junior)</option>
-                                    <option value="4th Year (Senior)">4th Year (Senior)</option>
-                                    <option value="5th Year / Graduate">5th Year / Graduate</option>
-                                </select>
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-yearLevel">Please select your year level.</p>
-                            </div>
-
-                            <div>
-                                <label for="gpa" class="block text-xs font-semibold text-slate-700 mb-1.5">Latest GPA / GWA <span class="text-rose-500">*</span></label>
-                                <input type="text" id="gpa" name="gpa" required placeholder="e.g., 1.45 GWA or 3.85 / 4.00"
-                                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-gpa">Please provide your latest GPA or GWA.</p>
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- Section 3: Financial & Statement -->
                     <div>
                         <h3 class="font-display text-base font-bold text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
@@ -1122,15 +1078,14 @@
          * STEP 3: PASTE YOUR NEW FIREBASE WEB APP CONFIG HERE
          * Replace the placeholder strings below with the firebaseConfig from your new Firebase Console project.
          */
-        const firebaseConfig = {
-  apiKey: "AIzaSyBZV_IeDU7CuSNlIRN5670v24s6oikSPeA",
-  authDomain: "microslot-app.firebaseapp.com",
-  projectId: "microslot-app",
-  storageBucket: "microslot-app.firebasestorage.app",
-  messagingSenderId: "408462939358",
-  appId: "1:408462939358:web:1758b07b76ec5890119e4f",
-  measurementId: "G-LNSMSJ2GFD"
-};
+        const MANUAL_FIREBASE_CONFIG = {
+            apiKey: "PASTE_YOUR_NEW_API_KEY_HERE",
+            authDomain: "your-new-project.firebaseapp.com",
+            projectId: "your-new-project",
+            storageBucket: "your-new-project.firebasestorage.app",
+            messagingSenderId: "YOUR_NEW_SENDER_ID",
+            appId: "YOUR_NEW_APP_ID"
+        };
 
         const STORAGE_KEY_DATA = 'microslot_scholarship_data_v4';
         const STORAGE_KEY_ACCOUNTS = 'microslot_staff_accounts_v4_hashed';
@@ -1238,6 +1193,738 @@
         let staffAccounts = loadLocalAccounts();
         let currentReceiptRefId = '';
         let pendingConfirmCallback = null;
+
+        // =========================================================
+        // PERSISTENCE, CRYPTOGRAPHY & FIREBASE SYNC ENGINE
+        // =========================================================
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_DATA);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed.maxSlots === 'number' && Array.isArray(parsed.applicants)) {
+                        parsed.waitlist = Array.isArray(parsed.waitlist) ? parsed.waitlist : [];
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Local state load fallback:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Local state save failed:', e);
+            }
+        }
+
+        function loadLocalAccounts() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_ACCOUNTS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Local accounts load fallback:', e);
+            }
+            return [];
+        }
+
+        function saveLocalAccounts() {
+            try {
+                localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(staffAccounts));
+            } catch (e) {
+                console.warn('Local accounts save failed:', e);
+            }
+        }
+
+        function generateHexSalt(bytesLen = 16) {
+            if (window.crypto && window.crypto.getRandomValues) {
+                const arr = new Uint8Array(bytesLen);
+                window.crypto.getRandomValues(arr);
+                return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+            }
+            let out = '';
+            for (let i = 0; i < bytesLen * 2; i++) {
+                out += Math.floor(Math.random() * 16).toString(16);
+            }
+            return out;
+        }
+
+        // Pure-JS SHA-256 fallback when window.crypto.subtle is unavailable (e.g. non-HTTPS local file)
+        function sha256Fallback(ascii) {
+            function rightRotate(value, amount) {
+                return (value >>> amount) | (value << (32 - amount));
+            }
+            const maxWord = Math.pow(2, 32);
+            let result = '';
+            const words = [];
+            const asciiBitLength = ascii.length * 8;
+            const hash = [];
+            const k = [];
+            let primeCounter = 0;
+            const isComposite = {};
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                    hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+            ascii += '\x80';
+            while ((ascii.length % 64) - 56) ascii += '\x00';
+            for (let i = 0; i < ascii.length; i++) {
+                const j = ascii.charCodeAt(i);
+                words[i >> 2] |= j << (((3 - i) % 4) * 8);
+            }
+            words[words.length] = (asciiBitLength / maxWord) | 0;
+            words[words.length] = asciiBitLength;
+            for (let j = 0; j < words.length; ) {
+                const w = words.slice(j, (j += 16));
+                const oldHash = hash.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2];
+                    const a = hash[0], e = hash[4];
+                    const temp1 =
+                        hash[7] +
+                        (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+                        ((e & hash[5]) ^ (~e & hash[6])) +
+                        k[i] +
+                        (w[i] =
+                            i < 16
+                                ? w[i]
+                                : (w[i - 16] +
+                                      (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+                                      w[i - 7] +
+                                      (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
+                                  0);
+                    const temp2 =
+                        (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+                        ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    hash.unshift((temp1 + temp2) | 0);
+                    hash[4] = (hash[4] + temp1) | 0;
+                    hash.pop();
+                }
+                for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+            }
+            for (let i = 0; i < 8; i++) {
+                for (let j = 3; j + 1; j--) {
+                    const b = (hash[i] >> (j * 8)) & 255;
+                    result += (b < 16 ? 0 : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
+
+        async function hashPasswordWithSalt(password, salt) {
+            const payload = `${salt}:${password}`;
+            try {
+                if (window.crypto && window.crypto.subtle) {
+                    const encoder = new TextEncoder();
+                    const data = encoder.encode(payload);
+                    const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+                    return Array.from(new Uint8Array(hashBuffer), b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (e) {
+                console.warn('SubtleCrypto unavailable, using fallback SHA-256');
+            }
+            return sha256Fallback(unescape(encodeURIComponent(payload)));
+        }
+
+        async function ensureDefaultHashesInitialized() {
+            if (staffAccounts.length === 0) {
+                const seeded = [];
+                for (const s of SEED_ACCOUNTS) {
+                    const salt = generateHexSalt(16);
+                    const passwordHash = await hashPasswordWithSalt(s.rawPassword, salt);
+                    seeded.push({
+                        id: s.id,
+                        fullName: s.fullName,
+                        username: s.username,
+                        salt,
+                        passwordHash,
+                        role: s.role,
+                        isPrimary: s.isPrimary
+                    });
+                }
+                staffAccounts = seeded;
+                saveLocalAccounts();
+            }
+        }
+
+        function updateSyncStatusUI(mode, label, diagnosticText) {
+            lastSyncDiagnostic = diagnosticText || label;
+            const desktopPill = document.getElementById('cloud-sync-pill');
+            const desktopDot = document.getElementById('cloud-sync-dot');
+            const desktopLabel = document.getElementById('cloud-sync-label');
+            const mobilePill = document.getElementById('cloud-sync-pill-mobile');
+            const mobileDot = document.getElementById('cloud-sync-dot-mobile');
+            const mobileLabel = document.getElementById('cloud-sync-label-mobile');
+            const footerDot = document.getElementById('footer-sync-dot');
+            const footerText = document.getElementById('footer-sync-text');
+
+            if (desktopLabel) desktopLabel.textContent = label;
+            if (mobileLabel) mobileLabel.textContent = mode === 'cloud' ? 'Cloud Live' : 'Local Mode';
+            if (footerText) footerText.textContent = label;
+
+            const isCloud = mode === 'cloud';
+            const isWarn = mode === 'local';
+
+            if (desktopPill) {
+                desktopPill.className = isCloud
+                    ? 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/25 transition cursor-pointer'
+                    : 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30 hover:bg-sky-500/25 transition cursor-pointer';
+            }
+            if (desktopDot) {
+                desktopDot.className = isCloud ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-sky-400';
+            }
+            if (mobilePill) {
+                mobilePill.className = isCloud
+                    ? 'sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
+                    : 'sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30';
+            }
+            if (mobileDot) {
+                mobileDot.className = isCloud ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-sky-400';
+            }
+            if (footerDot) {
+                footerDot.className = isCloud ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-sky-500';
+            }
+            const diagEl = document.getElementById('fb-diag-status');
+            if (diagEl) diagEl.textContent = lastSyncDiagnostic;
+        }
+
+        function resolveActiveFirebaseConfig() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY_FB_CONFIG);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+                }
+            } catch (e) {}
+
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    return JSON.parse(__firebase_config);
+                } catch (e) {}
+            }
+
+            if (
+                MANUAL_FIREBASE_CONFIG &&
+                MANUAL_FIREBASE_CONFIG.apiKey &&
+                !MANUAL_FIREBASE_CONFIG.apiKey.includes('PASTE_YOUR')
+            ) {
+                return MANUAL_FIREBASE_CONFIG;
+            }
+            return null;
+        }
+
+        function getSettingsDocRef() {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'quota');
+        }
+
+        async function initFirebaseSync() {
+            const cfg = resolveActiveFirebaseConfig();
+            if (!cfg) {
+                useCloudSync = false;
+                updateSyncStatusUI(
+                    'local',
+                    'Local Mode (Click to Setup Cloud)',
+                    'No Firebase keys configured yet. Running in instant offline/local browser mode. Click "Save & Connect Sync" after pasting your Firebase config.'
+                );
+                return;
+            }
+
+            try {
+                const fbApp = initializeApp(cfg);
+                auth = getAuth(fbApp);
+                db = getFirestore(fbApp);
+
+                const timeoutPromise = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error('Connection timed out (8s). Check Authorized Domains & Anonymous Auth in Firebase Console.')), 8000)
+                );
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await Promise.race([signInWithCustomToken(auth, __initial_auth_token), timeoutPromise]);
+                } else {
+                    await Promise.race([signInAnonymously(auth), timeoutPromise]);
+                }
+
+                fbUser = auth.currentUser;
+                const settingsRef = getSettingsDocRef();
+                const settingsSnap = await Promise.race([getDoc(settingsRef), timeoutPromise]);
+
+                if (!settingsSnap.exists()) {
+                    await setDoc(settingsRef, { maxSlots: appState.maxSlots });
+                    for (const seedApp of appState.applicants) {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applicants', seedApp.refId), seedApp);
+                    }
+                }
+
+                useCloudSync = true;
+                updateSyncStatusUI(
+                    'cloud',
+                    'Live Cloud Sync Active',
+                    `Connected to Firebase project "${cfg.projectId}" (UID: ${fbUser ? fbUser.uid.slice(0, 8) : 'anon'}).`
+                );
+
+                onSnapshot(settingsRef, (snap) => {
+                    if (snap.exists() && typeof snap.data().maxSlots === 'number') {
+                        appState.maxSlots = snap.data().maxSlots;
+                        saveLocalState();
+                        refreshAllUI();
+                    }
+                });
+
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'applicants'), (snap) => {
+                    const list = [];
+                    snap.forEach(d => list.push(d.data()));
+                    list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                    appState.applicants = list;
+                    saveLocalState();
+                    refreshAllUI();
+                });
+
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'waitlist'), (snap) => {
+                    const list = [];
+                    snap.forEach(d => list.push(d.data()));
+                    list.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
+                    appState.waitlist = list;
+                    saveLocalState();
+                    refreshAllUI();
+                });
+            } catch (err) {
+                useCloudSync = false;
+                const reason = err && err.code ? `${err.code}: ${err.message}` : (err.message || 'Unknown Firebase error');
+                updateSyncStatusUI(
+                    'local',
+                    'Local Fallback (Click to Fix Sync)',
+                    `Cloud sync fell back to Local Mode — ${reason}`
+                );
+            }
+        }
+
+        window.openFirebaseConfigModal = function() {
+            const diagEl = document.getElementById('fb-diag-status');
+            if (diagEl) diagEl.textContent = lastSyncDiagnostic;
+            const existing = resolveActiveFirebaseConfig();
+            const input = document.getElementById('fb-config-input');
+            if (existing && input && !input.value.trim()) {
+                input.value = JSON.stringify(existing, null, 2);
+            }
+            document.getElementById('firebase-config-modal').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.closeFirebaseConfigModal = function() {
+            document.getElementById('firebase-config-modal').classList.add('hidden');
+        };
+
+        window.saveAndReconnectFirebase = function() {
+            const raw = document.getElementById('fb-config-input').value.trim();
+            const msgEl = document.getElementById('fb-config-msg');
+            try {
+                let parsed = null;
+                if (raw.startsWith('{')) {
+                    parsed = JSON.parse(raw);
+                } else {
+                    const apiKey = (raw.match(/apiKey\s*:\s*["']([^"']+)["']/) || [])[1];
+                    const authDomain = (raw.match(/authDomain\s*:\s*["']([^"']+)["']/) || [])[1];
+                    const projectId = (raw.match(/projectId\s*:\s*["']([^"']+)["']/) || [])[1];
+                    const storageBucket = (raw.match(/storageBucket\s*:\s*["']([^"']+)["']/) || [])[1];
+                    const messagingSenderId = (raw.match(/messagingSenderId\s*:\s*["']([^"']+)["']/) || [])[1];
+                    const appIdVal = (raw.match(/appId\s*:\s*["']([^"']+)["']/) || [])[1];
+                    if (apiKey && projectId) {
+                        parsed = { apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId: appIdVal };
+                    }
+                }
+                if (!parsed || !parsed.apiKey || !parsed.projectId) {
+                    throw new Error('Could not find apiKey and projectId in your pasted snippet.');
+                }
+                localStorage.setItem(STORAGE_KEY_FB_CONFIG, JSON.stringify(parsed));
+                msgEl.textContent = 'Saved! Reloading to connect Firebase...';
+                msgEl.className = 'mt-1.5 font-medium text-emerald-700';
+                msgEl.classList.remove('hidden');
+                setTimeout(() => window.location.reload(), 600);
+            } catch (err) {
+                msgEl.textContent = err.message;
+                msgEl.className = 'mt-1.5 font-medium text-rose-600';
+                msgEl.classList.remove('hidden');
+            }
+        };
+
+        window.clearSavedFirebaseConfig = function() {
+            localStorage.removeItem(STORAGE_KEY_FB_CONFIG);
+            window.location.reload();
+        };
+
+        // =========================================================
+        // QUOTA, UI & NAVIGATION HELPERS
+        // =========================================================
+        function getActiveClaimedCount() {
+            return appState.applicants.filter(a => a.status !== 'Rejected').length;
+        }
+
+        function getRemainingSlots() {
+            return Math.max(0, appState.maxSlots - getActiveClaimedCount());
+        }
+
+        function getCurrentStaffUser() {
+            if (!activeStaffSessionId) return null;
+            return staffAccounts.find(acc => acc.id === activeStaffSessionId) || null;
+        }
+
+        function getCurrentPermissions() {
+            const user = getCurrentStaffUser();
+            if (!user) {
+                return {
+                    label: 'GUEST',
+                    scopeSummary: 'Public Applicant Access',
+                    canCreateAccounts: false,
+                    canEditSlotLimit: false,
+                    canManageApplicants: false
+                };
+            }
+            return ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.viewer;
+        }
+
+        window.updateCharCount = function(textarea) {
+            const counter = document.getElementById('char-counter');
+            if (counter && textarea) {
+                counter.textContent = `${textarea.value.length} / 500 chars (min 30)`;
+            }
+        };
+
+        function showAlert(type, title, message) {
+            const banner = document.getElementById('form-alert-banner');
+            const icon = document.getElementById('form-alert-icon');
+            const titleEl = document.getElementById('form-alert-title');
+            const msgEl = document.getElementById('form-alert-message');
+
+            banner.className = 'rounded-2xl p-4 border flex items-start gap-3 transition-all';
+            if (type === 'error') {
+                banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                icon.setAttribute('data-lucide', 'x-circle');
+            } else if (type === 'warning') {
+                banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+                icon.setAttribute('data-lucide', 'alert-triangle');
+            } else {
+                banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                icon.setAttribute('data-lucide', 'check-circle-2');
+            }
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            banner.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        window.hideAlert = function() {
+            document.getElementById('form-alert-banner').classList.add('hidden');
+        };
+
+        window.switchView = function(view) {
+            const applicantView = document.getElementById('view-applicant');
+            const adminView = document.getElementById('view-admin');
+            const tabApplicant = document.getElementById('tab-applicant');
+            const tabAdmin = document.getElementById('tab-admin');
+
+            if (view === 'admin') {
+                if (!getCurrentStaffUser()) {
+                    openLoginModal();
+                    return;
+                }
+                applicantView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                tabAdmin.className = 'flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-navy-900 shadow-sm';
+                tabApplicant.className = 'flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white';
+                applyRolePermissionsToDashboard();
+                renderAdminDashboard();
+            } else {
+                adminView.classList.add('hidden');
+                applicantView.classList.remove('hidden');
+                tabApplicant.className = 'flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-navy-900 shadow-sm';
+                tabAdmin.className = 'flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white';
+            }
+            lucide.createIcons();
+        };
+
+        function updateAdminNavLockState() {
+            const lockIcon = document.getElementById('tab-admin-lock-icon');
+            if (!lockIcon) return;
+            if (getCurrentStaffUser()) {
+                lockIcon.setAttribute('data-lucide', 'shield-check');
+                lockIcon.className = 'w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500';
+            } else {
+                lockIcon.setAttribute('data-lucide', 'lock');
+                lockIcon.className = 'w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400';
+            }
+            lucide.createIcons();
+        }
+
+        function refreshAllUI() {
+            const total = appState.maxSlots;
+            const taken = getActiveClaimedCount();
+            const remaining = getRemainingSlots();
+            const pct = total > 0 ? Math.round((remaining / total) * 100) : 0;
+
+            document.getElementById('slots-remaining-display').textContent = remaining;
+            document.getElementById('slots-total-display').textContent = total;
+            document.getElementById('slots-taken-text').textContent = `${taken} slot${taken === 1 ? '' : 's'} claimed`;
+            document.getElementById('slots-percentage-text').textContent = `${pct}% available`;
+            document.getElementById('admin-badge-count').textContent = taken;
+
+            const progressBar = document.getElementById('slot-progress-bar');
+            progressBar.style.width = `${pct}%`;
+
+            const badge = document.getElementById('slot-status-badge');
+            const formContainer = document.getElementById('registration-form-container');
+            const fullContainer = document.getElementById('slots-full-container');
+            const receiptVisible = !document.getElementById('receipt-container').classList.contains('hidden');
+
+            if (remaining === 0) {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> REGISTRATION CLOSED (FULL)';
+                progressBar.className = 'bg-rose-600 h-2.5 rounded-full transition-all duration-500 ease-out';
+                if (!receiptVisible) {
+                    formContainer.classList.add('hidden');
+                    fullContainer.classList.remove('hidden');
+                }
+            } else if (remaining <= Math.max(2, Math.ceil(total * 0.25))) {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> ALMOST FULL — HURRY';
+                progressBar.className = 'bg-amber-500 h-2.5 rounded-full transition-all duration-500 ease-out';
+                if (!receiptVisible) {
+                    fullContainer.classList.add('hidden');
+                    formContainer.classList.remove('hidden');
+                }
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> REGISTRATION OPEN';
+                progressBar.className = 'bg-emerald-600 h-2.5 rounded-full transition-all duration-500 ease-out';
+                if (!receiptVisible) {
+                    fullContainer.classList.add('hidden');
+                    formContainer.classList.remove('hidden');
+                }
+            }
+
+            if (!document.getElementById('view-admin').classList.contains('hidden')) {
+                renderAdminDashboard();
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================
+        // STAFF AUTHENTICATION & 3-ROLE RBAC MANAGEMENT
+        // =========================================================
+        function openLoginModal() {
+            document.getElementById('login-error-box').classList.add('hidden');
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+            lucide.createIcons();
+            setTimeout(() => document.getElementById('login-username').focus(), 50);
+        }
+
+        window.closeLoginModal = function() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        };
+
+        window.togglePasswordVisibility = function(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!input || !icon) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        };
+
+        window.handleAdminLogin = async function(event) {
+            event.preventDefault();
+            const username = document.getElementById('login-username').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+            const errBox = document.getElementById('login-error-box');
+
+            const candidate = staffAccounts.find(acc => acc.username.toLowerCase() === username);
+            if (!candidate) {
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const computedHash = await hashPasswordWithSalt(password, candidate.salt);
+            if (computedHash !== candidate.passwordHash) {
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            errBox.classList.add('hidden');
+            activeStaffSessionId = candidate.id;
+            closeLoginModal();
+            updateAdminNavLockState();
+            switchView('admin');
+        };
+
+        window.handleAdminLogout = function() {
+            activeStaffSessionId = null;
+            updateAdminNavLockState();
+            switchView('applicant');
+        };
+
+        function applyRolePermissionsToDashboard() {
+            const user = getCurrentStaffUser();
+            if (!user) return;
+            const perms = getCurrentPermissions();
+
+            document.getElementById('session-display-name').textContent = user.fullName;
+            document.getElementById('session-role-badge').textContent = `ROLE: ${perms.label}`;
+            document.getElementById('session-admin-user').textContent = user.username;
+            document.getElementById('session-scope-summary').textContent = perms.scopeSummary;
+
+            const userMgmtPanel = document.getElementById('admin-user-management-panel');
+            if (perms.canCreateAccounts) {
+                userMgmtPanel.classList.remove('hidden');
+                renderStaffAccountsTable();
+            } else {
+                userMgmtPanel.classList.add('hidden');
+            }
+
+            document.getElementById('admin-max-slots-input').disabled = !perms.canEditSlotLimit;
+            document.getElementById('admin-update-slots-btn').disabled = !perms.canEditSlotLimit;
+            document.getElementById('btn-simulate-fill').disabled = !perms.canManageApplicants;
+            document.getElementById('btn-reset-demo').disabled = !perms.canCreateAccounts;
+        }
+
+        function renderStaffAccountsTable() {
+            const tbody = document.getElementById('staff-accounts-table-body');
+            const badge = document.getElementById('staff-count-badge');
+            if (!tbody) return;
+            badge.textContent = `${staffAccounts.length} Account${staffAccounts.length === 1 ? '' : 's'}`;
+
+            tbody.innerHTML = staffAccounts.map(acc => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-4 font-semibold text-slate-900">${escapeHtml(acc.fullName)}</td>
+                    <td class="py-2.5 px-4 font-mono text-xs text-slate-600">${escapeHtml(acc.username)}</td>
+                    <td class="py-2.5 px-4">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            ${escapeHtml(acc.role)}
+                        </span>
+                    </td>
+                    <td class="py-2.5 px-4 text-right">
+                        ${acc.isPrimary || acc.id === activeStaffSessionId
+                            ? '<span class="text-[11px] text-slate-400 italic">Protected</span>'
+                            : `<button onclick="deleteStaffAccount('${escapeHtml(acc.id)}')" class="text-xs font-semibold text-rose-600 hover:underline">Remove</button>`}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.handleCreateUserAccount = async function(event) {
+            event.preventDefault();
+            if (!getCurrentPermissions().canCreateAccounts) return;
+
+            const fullName = document.getElementById('new-user-fullname').value.trim();
+            const username = document.getElementById('new-user-username').value.trim().toLowerCase();
+            const password = document.getElementById('new-user-password').value;
+            const role = document.getElementById('new-user-role').value;
+            const feedback = document.getElementById('create-user-feedback');
+
+            if (staffAccounts.some(a => a.username.toLowerCase() === username)) {
+                feedback.textContent = `Username "${username}" is already taken.`;
+                feedback.className = 'rounded-xl p-2.5 text-xs border bg-rose-50 border-rose-200 text-rose-800';
+                feedback.classList.remove('hidden');
+                return;
+            }
+
+            const salt = generateHexSalt(16);
+            const passwordHash = await hashPasswordWithSalt(password, salt);
+            staffAccounts.push({
+                id: 'acc-' + Date.now(),
+                fullName,
+                username,
+                salt,
+                passwordHash,
+                role,
+                isPrimary: false
+            });
+            saveLocalAccounts();
+
+            document.getElementById('new-user-fullname').value = '';
+            document.getElementById('new-user-username').value = '';
+            document.getElementById('new-user-password').value = '';
+            feedback.textContent = `Account "${username}" (${role.toUpperCase()}) created and activated.`;
+            feedback.className = 'rounded-xl p-2.5 text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
+            feedback.classList.remove('hidden');
+            renderStaffAccountsTable();
+        };
+
+        window.deleteStaffAccount = function(accId) {
+            if (!getCurrentPermissions().canCreateAccounts) return;
+            staffAccounts = staffAccounts.filter(a => a.id !== accId || a.isPrimary || a.id === activeStaffSessionId);
+            saveLocalAccounts();
+            renderStaffAccountsTable();
+        };
+
+        window.openChangePasswordModal = function() {
+            document.getElementById('cp-feedback').classList.add('hidden');
+            document.getElementById('cp-current').value = '';
+            document.getElementById('cp-new').value = '';
+            document.getElementById('cp-confirm').value = '';
+            document.getElementById('change-password-modal').classList.remove('hidden');
+        };
+
+        window.closeChangePasswordModal = function() {
+            document.getElementById('change-password-modal').classList.add('hidden');
+        };
+
+        window.handleChangePassword = async function(event) {
+            event.preventDefault();
+            const user = getCurrentStaffUser();
+            if (!user) return;
+
+            const curr = document.getElementById('cp-current').value;
+            const nw = document.getElementById('cp-new').value;
+            const conf = document.getElementById('cp-confirm').value;
+            const fb = document.getElementById('cp-feedback');
+
+            const currHash = await hashPasswordWithSalt(curr, user.salt);
+            if (currHash !== user.passwordHash) {
+                fb.textContent = 'Current password is incorrect.';
+                fb.className = 'rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-800';
+                fb.classList.remove('hidden');
+                return;
+            }
+            if (nw !== conf || nw.length < 6) {
+                fb.textContent = 'New passwords must match and be at least 6 characters.';
+                fb.className = 'rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-800';
+                fb.classList.remove('hidden');
+                return;
+            }
+
+            const newSalt = generateHexSalt(16);
+            user.salt = newSalt;
+            user.passwordHash = await hashPasswordWithSalt(nw, newSalt);
+            saveLocalAccounts();
+            closeChangePasswordModal();
+        };
+
+        window.closeInitialSetupModal = function() {
+            document.getElementById('initial-setup-modal').classList.add('hidden');
+        };
+
+        window.handleInitialAdminSetup = function(event) {
+            event.preventDefault();
+            closeInitialSetupModal();
+        };
 
         // =========================================================
         // STRICT REAL-TIME INPUT SANITIZATION & VALIDATION
@@ -1918,4 +2605,4 @@
         }
     </script>
 </body>
-<
+</html>
