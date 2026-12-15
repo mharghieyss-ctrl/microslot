@@ -213,18 +213,21 @@
                         Join the Priority Waitlist
                     </h4>
                     <p class="text-xs text-slate-500 mt-1 mb-4">Get notified immediately if an organizer releases an additional slot.</p>
-                    <form id="waitlist-form" onsubmit="handleWaitlistSubmit(event)" class="space-y-3">
+                    <form id="waitlist-form" onsubmit="handleWaitlistSubmit(event)" novalidate class="space-y-3">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
-                            <input type="text" id="wl-name" required oninput="sanitizeTextOnly(this)" placeholder="e.g., Maria Clara Santos" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700 focus:border-transparent">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name (Letters Only) *</label>
+                            <input type="text" id="wl-name" required oninput="sanitizeTextOnly(this); validateSingleField('wl-name')" onblur="validateSingleField('wl-name')" placeholder="e.g., Maria Clara Santos" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700 focus:border-transparent">
+                            <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-wl-name">Please enter letters only (at least 2 characters).</p>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
-                            <input type="email" id="wl-email" required placeholder="maria.santos@university.edu" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700 focus:border-transparent">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address (name@domain.com) *</label>
+                            <input type="email" id="wl-email" required inputmode="email" oninput="sanitizeEmailInput(this); validateSingleField('wl-email')" onblur="validateSingleField('wl-email')" placeholder="maria.santos@university.edu" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700 focus:border-transparent">
+                            <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-wl-email">Please enter a valid email address (e.g., name@domain.com).</p>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">School / University *</label>
-                            <input type="text" id="wl-school" required oninput="sanitizeTextOnly(this)" placeholder="State University" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700 focus:border-transparent">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">School / University (Letters Only) *</label>
+                            <input type="text" id="wl-school" required oninput="sanitizeTextOnly(this); validateSingleField('wl-school')" onblur="validateSingleField('wl-school')" placeholder="State University" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700 focus:border-transparent">
+                            <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-wl-school">Please enter a valid institution name (letters only).</p>
                         </div>
                         <button type="submit" class="w-full bg-navy-900 hover:bg-navy-800 text-white font-semibold py-3 px-4 rounded-xl text-sm transition-colors flex items-center justify-center gap-2 shadow-sm">
                             <i data-lucide="list-plus" class="w-4 h-4"></i>
@@ -248,7 +251,7 @@
                         <i data-lucide="clipboard-list" class="w-4 h-4 text-indigo-600"></i>
                         <span>Applicant Information Form</span>
                     </div>
-                    <span class="text-xs text-slate-500">All fields marked <span class="text-rose-500 font-bold">*</span> are required</span>
+                    <span class="text-xs text-slate-500">All fields marked <span class="text-rose-500 font-bold">*</span> must match their required format</span>
                 </div>
 
                 <form id="scholarship-form" onsubmit="handleRegistrationSubmit(event)" novalidate class="p-5 sm:p-8 space-y-7 sm:space-y-8">
@@ -261,31 +264,31 @@
                         </h3>
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mt-4">
                             <div>
-                                <label for="fullName" class="block text-xs font-semibold text-slate-700 mb-1.5">Full Legal Name <span class="text-rose-500">*</span></label>
-                                <input type="text" id="fullName" name="fullName" required oninput="sanitizeTextOnly(this)" placeholder="e.g., Juan Dela Cruz"
+                                <label for="fullName" class="block text-xs font-semibold text-slate-700 mb-1.5">Full Legal Name (Letters) <span class="text-rose-500">*</span></label>
+                                <input type="text" id="fullName" name="fullName" required oninput="sanitizeTextOnly(this); validateSingleField('fullName')" onblur="validateSingleField('fullName')" placeholder="e.g., Juan Dela Cruz"
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-fullName">Please enter letters only for your full legal name.</p>
+                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-fullName">Letters only (at least 2 characters, no numbers).</p>
                             </div>
 
                             <div>
                                 <label for="dob" class="block text-xs font-semibold text-slate-700 mb-1.5">Date of Birth <span class="text-rose-500">*</span></label>
-                                <input type="date" id="dob" name="dob" required min="1950-01-01" max="2012-12-31"
+                                <input type="date" id="dob" name="dob" required min="1950-01-01" max="2012-12-31" onchange="validateSingleField('dob')" onblur="validateSingleField('dob')"
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-dob">Please select a valid date of birth (1950–2012).</p>
+                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-dob">Select a valid date between 1950 and 2012.</p>
                             </div>
 
                             <div>
                                 <label for="email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email Address <span class="text-rose-500">*</span></label>
-                                <input type="email" id="email" name="email" required placeholder="juan.delacruz@edu.ph"
+                                <input type="email" id="email" name="email" required inputmode="email" oninput="sanitizeEmailInput(this); validateSingleField('email')" onblur="validateSingleField('email')" placeholder="juan.delacruz@edu.ph"
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-email">Please enter a valid email address.</p>
+                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-email">Must be a valid email format (e.g., name@domain.com).</p>
                             </div>
 
                             <div>
-                                <label for="phone" class="block text-xs font-semibold text-slate-700 mb-1.5">Mobile Number (Digits Only) <span class="text-rose-500">*</span></label>
-                                <input type="tel" id="phone" name="phone" required inputmode="numeric" maxlength="15" oninput="sanitizeDigitsOnly(this)" placeholder="e.g., 09171234567"
+                                <label for="phone" class="block text-xs font-semibold text-slate-700 mb-1.5">Mobile Number (Digits) <span class="text-rose-500">*</span></label>
+                                <input type="tel" id="phone" name="phone" required inputmode="numeric" maxlength="15" oninput="sanitizeDigitsOnly(this); validateSingleField('phone')" onblur="validateSingleField('phone')" placeholder="e.g., 09171234567"
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-phone">Please enter digits only (7 to 15 numbers).</p>
+                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-phone">Digits only (7 to 15 numbers required).</p>
                             </div>
                         </div>
                     </div>
@@ -298,22 +301,22 @@
                         </h3>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 mt-4">
                             <div>
-                                <label for="school" class="block text-xs font-semibold text-slate-700 mb-1.5">School / College / University <span class="text-rose-500">*</span></label>
-                                <input type="text" id="school" name="school" required oninput="sanitizeTextOnly(this)" placeholder="e.g., University of the Philippines"
+                                <label for="school" class="block text-xs font-semibold text-slate-700 mb-1.5">School / College / University (Letters) <span class="text-rose-500">*</span></label>
+                                <input type="text" id="school" name="school" required oninput="sanitizeTextOnly(this); validateSingleField('school')" onblur="validateSingleField('school')" placeholder="e.g., University of the Philippines"
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-school">Please enter your institution name (letters only).</p>
+                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-school">Letters only (at least 2 characters, no numbers).</p>
                             </div>
 
                             <div>
-                                <label for="course" class="block text-xs font-semibold text-slate-700 mb-1.5">Degree Course / Program <span class="text-rose-500">*</span></label>
-                                <input type="text" id="course" name="course" required oninput="sanitizeTextOnly(this)" placeholder="e.g., BS Computer Science"
+                                <label for="course" class="block text-xs font-semibold text-slate-700 mb-1.5">Degree Course / Program (Letters) <span class="text-rose-500">*</span></label>
+                                <input type="text" id="course" name="course" required oninput="sanitizeTextOnly(this); validateSingleField('course')" onblur="validateSingleField('course')" placeholder="e.g., BS Computer Science"
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-course">Please enter your degree or program (letters only).</p>
+                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-course">Letters only (at least 2 characters, no numbers).</p>
                             </div>
 
                             <div>
                                 <label for="yearLevel" class="block text-xs font-semibold text-slate-700 mb-1.5">Incoming Year Level <span class="text-rose-500">*</span></label>
-                                <select id="yearLevel" name="yearLevel" required
+                                <select id="yearLevel" name="yearLevel" required onchange="validateSingleField('yearLevel')" onblur="validateSingleField('yearLevel')"
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
                                     <option value="">Select Year Level...</option>
                                     <option value="1st Year (Incoming Freshman)">1st Year (Incoming Freshman)</option>
@@ -322,14 +325,14 @@
                                     <option value="4th Year (Senior)">4th Year (Senior)</option>
                                     <option value="5th Year / Graduate">5th Year / Graduate</option>
                                 </select>
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-yearLevel">Please select your year level.</p>
+                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-yearLevel">Please select your incoming year level.</p>
                             </div>
 
                             <div>
-                                <label for="gpa" class="block text-xs font-semibold text-slate-700 mb-1.5">Latest GPA / GWA (Numeric Only) <span class="text-rose-500">*</span></label>
-                                <input type="number" id="gpa" name="gpa" required step="0.01" min="1.00" max="5.00" inputmode="decimal" oninput="sanitizeDecimalOnly(this)" placeholder="e.g., 1.45 or 3.85"
+                                <label for="gpa" class="block text-xs font-semibold text-slate-700 mb-1.5">Latest GPA / GWA (1.00 – 5.00) <span class="text-rose-500">*</span></label>
+                                <input type="number" id="gpa" name="gpa" required step="0.01" min="1.00" max="5.00" inputmode="decimal" oninput="sanitizeDecimalOnly(this); validateSingleField('gpa')" onblur="validateSingleField('gpa')" placeholder="e.g., 1.45 or 3.85"
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
-                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-gpa">Please enter a valid numeric GPA/GWA between 1.00 and 5.00.</p>
+                                <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-gpa">Numeric value between 1.00 and 5.00 required.</p>
                             </div>
                         </div>
                     </div>
@@ -343,7 +346,7 @@
                         <div class="space-y-4 sm:space-y-5 mt-4">
                             <div>
                                 <label for="incomeBracket" class="block text-xs font-semibold text-slate-700 mb-1.5">Annual Household Income Bracket <span class="text-rose-500">*</span></label>
-                                <select id="incomeBracket" name="incomeBracket" required
+                                <select id="incomeBracket" name="incomeBracket" required onchange="validateSingleField('incomeBracket')" onblur="validateSingleField('incomeBracket')"
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition">
                                     <option value="">Select Annual Household Income...</option>
                                     <option value="Below ₱150,000 / Under $3,000">Below ₱150,000 (Under $3,000)</option>
@@ -360,7 +363,7 @@
                                     <span id="char-counter" class="text-xs text-slate-400">0 / 500 chars (min 30)</span>
                                 </div>
                                 <textarea id="statement" name="statement" rows="4" maxlength="500" required
-                                    oninput="updateCharCount(this)"
+                                    oninput="updateCharCount(this); validateSingleField('statement')" onblur="validateSingleField('statement')"
                                     placeholder="Briefly describe your academic achievements, financial need, and how this scholarship will support your career goals..."
                                     class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-transparent transition"></textarea>
                                 <p class="error-msg hidden text-xs text-rose-600 mt-1" id="err-statement">Please write at least 30 characters explaining your purpose.</p>
@@ -369,7 +372,7 @@
                             <!-- Declaration Checkbox -->
                             <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
                                 <label class="flex items-start gap-3 cursor-pointer">
-                                    <input type="checkbox" id="certify" required class="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 flex-shrink-0">
+                                    <input type="checkbox" id="certify" required onchange="validateSingleField('certify')" class="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 flex-shrink-0">
                                     <span class="text-xs text-slate-600 leading-relaxed">
                                         I certify that all information provided in this scholarship application is true and accurate. I understand that submitting this form will verify real-time slot availability and reserve one (1) limited scholarship slot under my email address.
                                     </span>
@@ -383,7 +386,7 @@
                     <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div class="flex items-center gap-2 text-xs text-slate-500">
                             <i data-lucide="shield" class="w-4 h-4 text-emerald-600 flex-shrink-0"></i>
-                            <span>Real-time slot lock protection enabled</span>
+                            <span>Strict format validation & real-time slot lock active</span>
                         </div>
                         <button type="submit" id="submit-btn"
                             class="w-full sm:w-auto bg-navy-900 hover:bg-navy-800 active:scale-[0.99] text-white font-semibold py-3.5 px-8 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 text-sm">
@@ -565,15 +568,15 @@
                         <div id="create-user-feedback" class="hidden rounded-xl p-2.5 text-xs border"></div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">Staff Full Name *</label>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Staff Full Name (Letters Only) *</label>
                             <input type="text" id="new-user-fullname" required oninput="sanitizeTextOnly(this)" placeholder="e.g., Clarissa Reyes"
                                 class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Login Username *</label>
-                                <input type="text" id="new-user-username" required minlength="3" placeholder="e.g., reg_clarissa"
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Login Username (a-z, 0-9, _) *</label>
+                                <input type="text" id="new-user-username" required minlength="3" oninput="sanitizeUsernameInput(this)" placeholder="e.g., reg_clarissa"
                                     class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-600">
                             </div>
                             <div>
@@ -822,7 +825,7 @@
                     <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
                     <div class="relative">
                         <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="login-username" required autocomplete="username" placeholder="Enter staff username"
+                        <input type="text" id="login-username" required autocomplete="username" oninput="sanitizeUsernameInput(this)" placeholder="Enter staff username"
                             class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-700 focus:border-transparent">
                     </div>
                 </div>
@@ -968,6 +971,8 @@
 
         const STORAGE_KEY_DATA = 'microslot_scholarship_data_v4';
         const STORAGE_KEY_ACCOUNTS = 'microslot_staff_accounts_v4_hashed';
+        const SESSION_KEY_STAFF_ID = 'microslot_active_staff_session_id';
+        const SESSION_KEY_ACTIVE_VIEW = 'microslot_active_view';
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'microslot-live-portal';
 
         let db = null;
@@ -975,7 +980,7 @@
         let fbUser = null;
         let useCloudSync = false;
         let fsOps = null;
-        let activeStaffSessionId = null;
+        let activeStaffSessionId = sessionStorage.getItem(SESSION_KEY_STAFF_ID) || null;
 
         const ROLE_PERMISSIONS = {
             admin: {
@@ -1049,10 +1054,21 @@
         };
 
         // =========================================================
-        // INPUT TYPE SANITIZERS (NUMBERS, DATES, TEXT ONLY)
+        // STRICT INPUT TYPE SANITIZERS & VALIDATORS
+        // (EMAILS, NUMBERS, DATES, TEXT & USERNAMES)
         // =========================================================
+        const STRICT_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
         function sanitizeTextOnly(input) {
             input.value = input.value.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]/g, '');
+        }
+
+        function sanitizeEmailInput(input) {
+            input.value = input.value.replace(/[^a-zA-Z0-9@._%+-]/g, '').toLowerCase();
+        }
+
+        function sanitizeUsernameInput(input) {
+            input.value = input.value.replace(/[^a-zA-Z0-9_.-]/g, '').toLowerCase();
         }
 
         function sanitizeDigitsOnly(input) {
@@ -1073,6 +1089,46 @@
             if (counter) {
                 counter.textContent = `${textarea.value.length} / 500 chars (min 30)`;
             }
+        }
+
+        const FIELD_VALIDATORS = {
+            fullName: v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()),
+            dob: v => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1950-01-01' && v <= '2012-12-31',
+            email: v => STRICT_EMAIL_REGEX.test(v.trim()),
+            phone: v => /^\d{7,15}$/.test(v.trim()),
+            school: v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()),
+            course: v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()),
+            yearLevel: v => v.trim().length > 0,
+            gpa: v => {
+                const n = parseFloat(v);
+                return /^\d+(\.\d{1,2})?$/.test(v.trim()) && !isNaN(n) && n >= 1.0 && n <= 5.0;
+            },
+            incomeBracket: v => v.trim().length > 0,
+            statement: v => v.trim().length >= 30,
+            'wl-name': v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()),
+            'wl-email': v => STRICT_EMAIL_REGEX.test(v.trim()),
+            'wl-school': v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim())
+        };
+
+        function validateSingleField(fieldId) {
+            const el = document.getElementById(fieldId);
+            const err = document.getElementById(`err-${fieldId}`);
+            if (!el || !err) return true;
+
+            if (fieldId === 'certify') {
+                const ok = el.checked;
+                err.classList.toggle('hidden', ok);
+                return ok;
+            }
+
+            const checkFn = FIELD_VALIDATORS[fieldId];
+            if (!checkFn) return true;
+
+            const isValid = checkFn(el.value);
+            err.classList.toggle('hidden', isValid);
+            el.classList.toggle('border-rose-500', !isValid);
+            el.classList.toggle('border-emerald-500', isValid && el.value.trim().length > 0);
+            return isValid;
         }
 
         // =========================================================
@@ -1296,7 +1352,6 @@
                     }
                 }
 
-                // Seed staff accounts to Firestore if not yet created in the cloud
                 const staffColRef = fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'staff_accounts');
                 const staffSnap = await Promise.race([fsMod.getDocs(staffColRef), timeoutPromise]);
                 if (staffSnap.empty) {
@@ -1334,7 +1389,6 @@
                     refreshAllUI();
                 });
 
-                // Real-time listener for Staff Accounts across mobile & desktop
                 fsMod.onSnapshot(staffColRef, (snap) => {
                     if (!snap.empty) {
                         const cloudAccounts = [];
@@ -1342,6 +1396,7 @@
                         cloudAccounts.sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0));
                         staffAccounts = cloudAccounts;
                         saveLocalAccounts();
+                        restoreSessionViewIfActive();
                         refreshAllUI();
                     }
                 });
@@ -1373,6 +1428,29 @@
             return ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.viewer;
         }
 
+        function setActiveStaffSession(staffId) {
+            activeStaffSessionId = staffId;
+            try {
+                if (staffId) {
+                    sessionStorage.setItem(SESSION_KEY_STAFF_ID, staffId);
+                } else {
+                    sessionStorage.removeItem(SESSION_KEY_STAFF_ID);
+                }
+            } catch (e) {}
+        }
+
+        function restoreSessionViewIfActive() {
+            const user = getCurrentUser();
+            const savedView = sessionStorage.getItem(SESSION_KEY_ACTIVE_VIEW);
+            const lockIcon = document.getElementById('tab-admin-lock-icon');
+            if (user) {
+                if (lockIcon) lockIcon.setAttribute('data-lucide', 'shield-check');
+                if (savedView === 'admin') {
+                    switchView('admin');
+                }
+            }
+        }
+
         function switchView(viewName) {
             const applicantView = document.getElementById('view-applicant');
             const adminView = document.getElementById('view-admin');
@@ -1384,6 +1462,7 @@
                     openLoginModal();
                     return;
                 }
+                try { sessionStorage.setItem(SESSION_KEY_ACTIVE_VIEW, 'admin'); } catch (e) {}
                 applicantView.classList.add('hidden');
                 adminView.classList.remove('hidden');
                 tabAdmin.classList.add('bg-white', 'text-navy-900', 'shadow-sm');
@@ -1391,6 +1470,7 @@
                 tabApplicant.classList.remove('bg-white', 'text-navy-900', 'shadow-sm');
                 tabApplicant.classList.add('text-slate-300', 'hover:text-white');
             } else {
+                try { sessionStorage.setItem(SESSION_KEY_ACTIVE_VIEW, 'applicant'); } catch (e) {}
                 adminView.classList.add('hidden');
                 applicantView.classList.remove('hidden');
                 tabApplicant.classList.add('bg-white', 'text-navy-900', 'shadow-sm');
@@ -1452,7 +1532,6 @@
                 }
             }
 
-            // Admin Dashboard Sync
             const maxSlotsInput = document.getElementById('admin-max-slots-input');
             const slotsSummary = document.getElementById('admin-slots-summary');
             const statTotal = document.getElementById('stat-total-registered');
@@ -1521,43 +1600,18 @@
         }
 
         function validateRegistrationForm() {
-            let valid = true;
-            const fields = [
-                { id: 'fullName', check: v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()) },
-                { id: 'dob', check: v => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1950-01-01' && v <= '2012-12-31' },
-                { id: 'email', check: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) },
-                { id: 'phone', check: v => /^\d{7,15}$/.test(v.trim()) },
-                { id: 'school', check: v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()) },
-                { id: 'course', check: v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()) },
-                { id: 'yearLevel', check: v => v.trim().length > 0 },
-                { id: 'gpa', check: v => { const n = parseFloat(v); return !isNaN(n) && n >= 1.0 && n <= 5.0; } },
-                { id: 'incomeBracket', check: v => v.trim().length > 0 },
-                { id: 'statement', check: v => v.trim().length >= 30 }
+            const requiredIds = [
+                'fullName', 'dob', 'email', 'phone',
+                'school', 'course', 'yearLevel', 'gpa',
+                'incomeBracket', 'statement', 'certify'
             ];
-
-            fields.forEach(f => {
-                const el = document.getElementById(f.id);
-                const err = document.getElementById(`err-${f.id}`);
-                if (!f.check(el.value)) {
-                    err.classList.remove('hidden');
-                    el.classList.add('border-rose-500');
-                    valid = false;
-                } else {
-                    err.classList.add('hidden');
-                    el.classList.remove('border-rose-500');
+            let allValid = true;
+            for (const id of requiredIds) {
+                if (!validateSingleField(id)) {
+                    allValid = false;
                 }
-            });
-
-            const certify = document.getElementById('certify');
-            const errCertify = document.getElementById('err-certify');
-            if (!certify.checked) {
-                errCertify.classList.remove('hidden');
-                valid = false;
-            } else {
-                errCertify.classList.add('hidden');
             }
-
-            return valid;
+            return allValid;
         }
 
         async function handleRegistrationSubmit(e) {
@@ -1565,7 +1619,7 @@
             hideAlert();
 
             if (!validateRegistrationForm()) {
-                showAlert('warning', 'Incomplete or Invalid Fields', 'Please correct the highlighted fields before submitting.');
+                showAlert('warning', 'Invalid Input Format', 'Please ensure every required field matches its expected format (e.g., valid email address, digits-only phone, numeric GPA, and letters-only names).');
                 return;
             }
 
@@ -1589,7 +1643,7 @@
                     slotNumber: getActiveClaimedCount() + 1,
                     fullName: document.getElementById('fullName').value.trim(),
                     dob: document.getElementById('dob').value,
-                    email: document.getElementById('email').value.trim(),
+                    email: emailVal,
                     phone: document.getElementById('phone').value.trim(),
                     school: document.getElementById('school').value.trim(),
                     course: document.getElementById('course').value.trim(),
@@ -1660,7 +1714,11 @@
         }
 
         function registerAnotherApplicant() {
-            document.getElementById('scholarship-form').reset();
+            const form = document.getElementById('scholarship-form');
+            form.reset();
+            form.querySelectorAll('input, select, textarea').forEach(el => {
+                el.classList.remove('border-rose-500', 'border-emerald-500');
+            });
             updateCharCount(document.getElementById('statement'));
             document.getElementById('receipt-container').classList.add('hidden');
             refreshAllUI();
@@ -1677,12 +1735,16 @@
 
         async function handleWaitlistSubmit(e) {
             e.preventDefault();
+            const v1 = validateSingleField('wl-name');
+            const v2 = validateSingleField('wl-email');
+            const v3 = validateSingleField('wl-school');
+            if (!v1 || !v2 || !v3) return;
+
             const name = document.getElementById('wl-name').value.trim();
-            const email = document.getElementById('wl-email').value.trim();
+            const email = document.getElementById('wl-email').value.trim().toLowerCase();
             const school = document.getElementById('wl-school').value.trim();
 
-            if (!name || !email || !school) return;
-            if (appState.waitlist.some(w => w.email.toLowerCase() === email.toLowerCase())) {
+            if (appState.waitlist.some(w => w.email.toLowerCase() === email)) {
                 showAlert('warning', 'Already on Waitlist', 'This email address is already queued on the Priority Waitlist.');
                 return;
             }
@@ -1753,7 +1815,7 @@
 
             const computedHash = await hashPasswordWithSalt(pw, candidate.salt);
             if (computedHash === candidate.passwordHash) {
-                activeStaffSessionId = candidate.id;
+                setActiveStaffSession(candidate.id);
                 errBox.classList.add('hidden');
                 closeLoginModal();
                 const lockIcon = document.getElementById('tab-admin-lock-icon');
@@ -1765,7 +1827,7 @@
         }
 
         function handleAdminLogout() {
-            activeStaffSessionId = null;
+            setActiveStaffSession(null);
             const lockIcon = document.getElementById('tab-admin-lock-icon');
             if (lockIcon) lockIcon.setAttribute('data-lucide', 'lock');
             switchView('applicant');
@@ -1825,6 +1887,18 @@
             const password = document.getElementById('new-user-password').value;
             const role = document.getElementById('new-user-role').value;
             const fb = document.getElementById('create-user-feedback');
+
+            if (!/^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(fullName)) {
+                fb.textContent = 'Staff full name must contain letters only.';
+                fb.className = 'rounded-xl p-2.5 text-xs border bg-rose-50 border-rose-200 text-rose-800';
+                return;
+            }
+
+            if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
+                fb.textContent = 'Username must be 3–30 characters (letters, numbers, _, ., -).';
+                fb.className = 'rounded-xl p-2.5 text-xs border bg-rose-50 border-rose-200 text-rose-800';
+                return;
+            }
 
             if (staffAccounts.some(a => a.username.toLowerCase() === username)) {
                 fb.textContent = `Username "${username}" already exists.`;
@@ -2208,6 +2282,7 @@
         // =========================================================
         async function bootMicroSlotApp() {
             await ensureDefaultHashesInitialized();
+            restoreSessionViewIfActive();
             refreshAllUI();
             initFirebaseSync();
         }
@@ -2220,3 +2295,5 @@
     </script>
 </body>
 </html>
+```
+
