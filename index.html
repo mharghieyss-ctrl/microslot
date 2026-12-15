@@ -852,51 +852,6 @@
         </div>
     </div>
 
-    <!-- First-Time Admin Setup Modal -->
-    <div id="initial-setup-modal" class="hidden fixed inset-0 z-50 bg-navy-900/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
-            <div class="bg-navy-900 text-white px-6 py-5 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="p-2 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400">
-                        <i data-lucide="shield-plus" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-display font-bold text-lg leading-tight">First-Time Admin Setup</h4>
-                        <p class="text-xs text-slate-300">Create your Admin credentials</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeInitialSetupModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-navy-800 transition">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <form onsubmit="handleInitialAdminSetup(event)" class="p-6 space-y-4">
-                <div class="bg-indigo-50 border border-indigo-200 text-indigo-900 rounded-xl p-3 text-xs leading-relaxed">
-                    Your password will be immediately hashed with <strong>SHA-256 + random salt</strong> before saving.
-                </div>
-                <div id="setup-error-box" class="hidden bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-3 text-xs"></div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Administrator Full Name *</label>
-                    <input type="text" id="setup-fullname" required oninput="sanitizeTextOnly(this)" placeholder="e.g., Scholarship Director"
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Admin Username *</label>
-                    <input type="text" id="setup-username" required minlength="3" placeholder="e.g., director"
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Master Password (min 6 chars) *</label>
-                    <input type="password" id="setup-password" required minlength="6" placeholder="Choose a strong password"
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700">
-                </div>
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeInitialSetupModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold shadow-sm">Initialize Admin Account</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- Change Admin Password Modal -->
     <div id="change-password-modal" class="hidden fixed inset-0 z-50 bg-navy-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200">
@@ -1001,9 +956,6 @@
          CORE APP ENGINE (INSTANT LOCAL + ASYNC FIREBASE SYNC)
          ========================================================= -->
     <script>
-        /**
-         * FIREBASE WEB APP CONFIGURATION (microslot-app)
-         */
         const MANUAL_FIREBASE_CONFIG = {
             apiKey: "AIzaSyBZV_IeDU7CuSNlIRN5670v24s6oikSPeA",
             authDomain: "microslot-app.firebaseapp.com",
@@ -1022,11 +974,238 @@
         let auth = null;
         let fbUser = null;
         let useCloudSync = false;
-        let fsOps = null; // Populated when Firebase SDK loads
+        let fsOps = null;
         let activeStaffSessionId = null;
 
         const ROLE_PERMISSIONS = {
-// ... existing code ... -->
+            admin: {
+                label: 'ADMIN',
+                scopeSummary: 'Full Access: Account Creation, Slot Limits & Applications',
+                canCreateAccounts: true,
+                canEditSlotLimit: true,
+                canManageApplicants: true
+            },
+            registrar: {
+                label: 'REGISTRAR',
+                scopeSummary: 'Registrar Scope: Manage Applicants & Waitlist (No Account Creation / Slot Limit Edits)',
+                canCreateAccounts: false,
+                canEditSlotLimit: false,
+                canManageApplicants: true
+            },
+            viewer: {
+                label: 'VIEWER',
+                scopeSummary: 'Read-Only Audit Scope: View Metrics, Inspect Applications & Export CSV',
+                canCreateAccounts: false,
+                canEditSlotLimit: false,
+                canManageApplicants: false
+            }
+        };
+
+        const SEED_ACCOUNTS = [
+            { id: 'acc-admin-1', fullName: 'System Administrator', username: 'admin', initialPassword: 'admin2026', role: 'admin', isPrimary: true },
+            { id: 'acc-reg-1', fullName: 'Lead Scholarship Registrar', username: 'registrar', initialPassword: 'reg2026', role: 'registrar', isPrimary: false },
+            { id: 'acc-view-1', fullName: 'Committee Reviewer / Auditor', username: 'viewer', initialPassword: 'view2026', role: 'viewer', isPrimary: false }
+        ];
+
+        const DEFAULT_STATE = {
+            maxSlots: 5,
+            applicants: [
+                {
+                    refId: 'SCH-2026-8412',
+                    slotNumber: 1,
+                    fullName: 'Elena Grace Mendoza',
+                    dob: '2004-05-14',
+                    email: 'elena.mendoza@up.edu.ph',
+                    phone: '09174428810',
+                    school: 'University of the Philippines Diliman',
+                    course: 'BS Civil Engineering',
+                    yearLevel: '3rd Year (Junior)',
+                    gpa: '1.38',
+                    incomeBracket: '₱150,000 – ₱300,000 ($3,000 – $6,000)',
+                    statement: 'As a dedicated civil engineering student, this grant will fund my thesis fieldwork on flood-resilient community housing.',
+                    status: 'Verified Scholar',
+                    submittedAt: 'Dec 11, 2026, 08:45 AM',
+                    createdAtMs: 1797001500000
+                },
+                {
+                    refId: 'SCH-2026-9104',
+                    slotNumber: 2,
+                    fullName: 'Marcus Vance Reyes',
+                    dob: '2005-09-22',
+                    email: 'mreyes@admu.edu.ph',
+                    phone: '09185592011',
+                    school: 'Ateneo de Naga University',
+                    course: 'BS Computer Science',
+                    yearLevel: '2nd Year (Sophomore)',
+                    gpa: '3.88',
+                    incomeBracket: 'Below ₱150,000 / Under $3,000',
+                    statement: 'Passionate about building accessible educational software for rural public schools in Camarines Norte.',
+                    status: 'Slot Reserved',
+                    submittedAt: 'Dec 11, 2026, 09:15 AM',
+                    createdAtMs: 1797003300000
+                }
+            ],
+            waitlist: []
+        };
+
+        // =========================================================
+        // INPUT TYPE SANITIZERS (NUMBERS, DATES, TEXT ONLY)
+        // =========================================================
+        function sanitizeTextOnly(input) {
+            input.value = input.value.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]/g, '');
+        }
+
+        function sanitizeDigitsOnly(input) {
+            input.value = input.value.replace(/\D/g, '');
+        }
+
+        function sanitizeDecimalOnly(input) {
+            let cleaned = input.value.replace(/[^0-9.]/g, '');
+            const parts = cleaned.split('.');
+            if (parts.length > 2) {
+                cleaned = parts[0] + '.' + parts.slice(1).join('');
+            }
+            input.value = cleaned;
+        }
+
+        function updateCharCount(textarea) {
+            const counter = document.getElementById('char-counter');
+            if (counter) {
+                counter.textContent = `${textarea.value.length} / 500 chars (min 30)`;
+            }
+        }
+
+        // =========================================================
+        // PERSISTENCE & SALTED SHA-256 AUTHENTICATION
+        // =========================================================
+        function loadLocalState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_DATA);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.applicants)) return parsed;
+                }
+            } catch (e) {}
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+
+        let appState = loadLocalState();
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appState));
+            } catch (e) {}
+        }
+
+        function loadLocalAccounts() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_ACCOUNTS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+                }
+            } catch (e) {}
+            return [];
+        }
+
+        let staffAccounts = loadLocalAccounts();
+
+        function saveLocalAccounts() {
+            try {
+                localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(staffAccounts));
+            } catch (e) {}
+        }
+
+        function generateSaltHex() {
+            if (window.crypto && window.crypto.getRandomValues) {
+                const arr = new Uint8Array(16);
+                window.crypto.getRandomValues(arr);
+                return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            let out = '';
+            for (let i = 0; i < 32; i++) out += Math.floor(Math.random() * 16).toString(16);
+            return out;
+        }
+
+        function fallbackSha256(ascii) {
+            function rightRotate(value, amount) {
+                return (value >>> amount) | (value << (32 - amount));
+            }
+            const maxWord = Math.pow(2, 32);
+            let result = '';
+            const words = [];
+            const asciiBitLength = ascii.length * 8;
+            const hash = [];
+            const k = [];
+            let primeCounter = 0;
+            const isComposite = {};
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                    hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+            ascii += '\x80';
+            while ((ascii.length % 64) - 56) ascii += '\x00';
+            for (let i = 0; i < ascii.length; i++) {
+                const j = ascii.charCodeAt(i);
+                words[i >> 2] |= j << (((3 - i) % 4) * 8);
+            }
+            words[words.length] = (asciiBitLength / maxWord) | 0;
+            words[words.length] = asciiBitLength;
+            for (let j = 0; j < words.length; ) {
+                const w = words.slice(j, (j += 16));
+                const oldHash = hash.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2];
+                    const a = hash[0], e = hash[4];
+                    const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] +
+                        (w[i] = i < 16 ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    hash.unshift((temp1 + temp2) | 0);
+                    hash[4] = (hash[4] + temp1) | 0;
+                    hash.pop();
+                }
+                for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+            }
+            for (let i = 0; i < 8; i++) {
+                for (let j = 3; j + 1; j--) {
+                    const b = (hash[i] >> (j * 8)) & 255;
+                    result += (b < 16 ? '0' : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
+
+        async function hashPasswordWithSalt(password, salt) {
+            const payload = `${salt}:${password}`;
+            try {
+                if (window.crypto && window.crypto.subtle) {
+                    const encoded = new TextEncoder().encode(payload);
+                    const buf = await window.crypto.subtle.digest('SHA-256', encoded);
+                    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (e) {}
+            return fallbackSha256(unescape(encodeURIComponent(payload)));
+        }
+
+        async function ensureDefaultHashesInitialized() {
+            if (!staffAccounts || staffAccounts.length === 0) {
+                const seeded = [];
+                for (const s of SEED_ACCOUNTS) {
+                    const salt = generateSaltHex();
+                    const passwordHash = await hashPasswordWithSalt(s.initialPassword, salt);
+                    seeded.push({
+                        id: s.id,
+                        fullName: s.fullName,
+                        username: s.username,
+                        salt,
+                        passwordHash,
+                        role: s.role,
+                        isPrimary: s.isPrimary
+                    });
+                }
                 staffAccounts = seeded;
                 saveLocalAccounts();
             }
@@ -1038,7 +1217,6 @@
                     return JSON.parse(__firebase_config);
                 } catch (e) {}
             }
-
             if (
                 MANUAL_FIREBASE_CONFIG &&
                 MANUAL_FIREBASE_CONFIG.apiKey &&
@@ -1156,4 +1334,849 @@
         // QUOTA, UI & NAVIGATION HELPERS
         // =========================================================
         function getActiveClaimedCount() {
-// ... existing code ... -->
+            return appState.applicants.filter(a => a.status !== 'Rejected').length;
+        }
+
+        function getRemainingSlots() {
+            return Math.max(0, appState.maxSlots - getActiveClaimedCount());
+        }
+
+        function getCurrentUser() {
+            if (!activeStaffSessionId) return null;
+            return staffAccounts.find(acc => acc.id === activeStaffSessionId) || null;
+        }
+
+        function getCurrentPermissions() {
+            const user = getCurrentUser();
+            if (!user) return { canCreateAccounts: false, canEditSlotLimit: false, canManageApplicants: false };
+            return ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.viewer;
+        }
+
+        function switchView(viewName) {
+            const applicantView = document.getElementById('view-applicant');
+            const adminView = document.getElementById('view-admin');
+            const tabApplicant = document.getElementById('tab-applicant');
+            const tabAdmin = document.getElementById('tab-admin');
+
+            if (viewName === 'admin') {
+                if (!getCurrentUser()) {
+                    openLoginModal();
+                    return;
+                }
+                applicantView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                tabAdmin.classList.add('bg-white', 'text-navy-900', 'shadow-sm');
+                tabAdmin.classList.remove('text-slate-300', 'hover:text-white');
+                tabApplicant.classList.remove('bg-white', 'text-navy-900', 'shadow-sm');
+                tabApplicant.classList.add('text-slate-300', 'hover:text-white');
+            } else {
+                adminView.classList.add('hidden');
+                applicantView.classList.remove('hidden');
+                tabApplicant.classList.add('bg-white', 'text-navy-900', 'shadow-sm');
+                tabApplicant.classList.remove('text-slate-300', 'hover:text-white');
+                tabAdmin.classList.remove('bg-white', 'text-navy-900', 'shadow-sm');
+                tabAdmin.classList.add('text-slate-300', 'hover:text-white');
+            }
+            refreshAllUI();
+        }
+
+        function refreshAllUI() {
+            const total = appState.maxSlots;
+            const claimed = getActiveClaimedCount();
+            const remaining = getRemainingSlots();
+            const pct = total > 0 ? Math.round((remaining / total) * 100) : 0;
+
+            const remDisplay = document.getElementById('slots-remaining-display');
+            const totDisplay = document.getElementById('slots-total-display');
+            const bar = document.getElementById('slot-progress-bar');
+            const takenText = document.getElementById('slots-taken-text');
+            const pctText = document.getElementById('slots-percentage-text');
+            const statusBadge = document.getElementById('slot-status-badge');
+            const adminBadge = document.getElementById('admin-badge-count');
+
+            if (remDisplay) remDisplay.textContent = remaining;
+            if (totDisplay) totDisplay.textContent = total;
+            if (bar) bar.style.width = `${pct}%`;
+            if (takenText) takenText.textContent = `${claimed} slots claimed`;
+            if (pctText) pctText.textContent = `${pct}% available`;
+            if (adminBadge) adminBadge.textContent = claimed;
+
+            const receiptVisible = !document.getElementById('receipt-container').classList.contains('hidden');
+            const formContainer = document.getElementById('registration-form-container');
+            const fullContainer = document.getElementById('slots-full-container');
+
+            if (remaining === 0) {
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200';
+                statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> REGISTRATION CLOSED (FULL)';
+                bar.className = 'bg-rose-600 h-2.5 rounded-full transition-all duration-500 ease-out';
+                if (!receiptVisible) {
+                    formContainer.classList.add('hidden');
+                    fullContainer.classList.remove('hidden');
+                }
+            } else if (remaining <= Math.max(2, Math.ceil(total * 0.25))) {
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+                statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> ALMOST FULL — HURRY';
+                bar.className = 'bg-amber-500 h-2.5 rounded-full transition-all duration-500 ease-out';
+                if (!receiptVisible) {
+                    fullContainer.classList.add('hidden');
+                    formContainer.classList.remove('hidden');
+                }
+            } else {
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
+                statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> REGISTRATION OPEN';
+                bar.className = 'bg-emerald-600 h-2.5 rounded-full transition-all duration-500 ease-out';
+                if (!receiptVisible) {
+                    fullContainer.classList.add('hidden');
+                    formContainer.classList.remove('hidden');
+                }
+            }
+
+            // Admin Dashboard Sync
+            const maxSlotsInput = document.getElementById('admin-max-slots-input');
+            const slotsSummary = document.getElementById('admin-slots-summary');
+            const statTotal = document.getElementById('stat-total-registered');
+            const statVerified = document.getElementById('stat-verified-count');
+            const statWaitlist = document.getElementById('stat-waitlist-count');
+
+            if (maxSlotsInput && document.activeElement !== maxSlotsInput) maxSlotsInput.value = total;
+            if (slotsSummary) slotsSummary.textContent = `${claimed} / ${total}`;
+            if (statTotal) statTotal.textContent = appState.applicants.length;
+            if (statVerified) statVerified.textContent = appState.applicants.filter(a => a.status === 'Verified Scholar').length;
+            if (statWaitlist) statWaitlist.textContent = appState.waitlist.length;
+
+            applyRolePermissionsUI();
+            renderAdminTable();
+            renderWaitlistTable();
+            renderStaffAccountsTable();
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function applyRolePermissionsUI() {
+            const user = getCurrentUser();
+            const perms = getCurrentPermissions();
+            if (!user) return;
+
+            document.getElementById('session-display-name').textContent = user.fullName;
+            document.getElementById('session-admin-user').textContent = user.username;
+            document.getElementById('session-role-badge').textContent = `ROLE: ${perms.label}`;
+            document.getElementById('session-scope-summary').textContent = perms.scopeSummary;
+
+            const userPanel = document.getElementById('admin-user-management-panel');
+            if (perms.canCreateAccounts) {
+                userPanel.classList.remove('hidden');
+            } else {
+                userPanel.classList.add('hidden');
+            }
+
+            document.getElementById('admin-max-slots-input').disabled = !perms.canEditSlotLimit;
+            document.getElementById('admin-update-slots-btn').disabled = !perms.canEditSlotLimit;
+            document.getElementById('btn-reset-demo').classList.toggle('hidden', !perms.canCreateAccounts);
+            document.getElementById('btn-simulate-fill').classList.toggle('hidden', !perms.canManageApplicants);
+        }
+
+        // =========================================================
+        // APPLICANT REGISTRATION & WAITLIST HANDLERS
+        // =========================================================
+        function showAlert(type, title, message) {
+            const banner = document.getElementById('form-alert-banner');
+            const icon = document.getElementById('form-alert-icon');
+            document.getElementById('form-alert-title').textContent = title;
+            document.getElementById('form-alert-message').textContent = message;
+
+            banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-900', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
+            if (type === 'error') {
+                banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                icon.setAttribute('data-lucide', 'alert-circle');
+            } else {
+                banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+                icon.setAttribute('data-lucide', 'alert-triangle');
+            }
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function hideAlert() {
+            document.getElementById('form-alert-banner').classList.add('hidden');
+        }
+
+        function validateRegistrationForm() {
+            let valid = true;
+            const fields = [
+                { id: 'fullName', check: v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()) },
+                { id: 'dob', check: v => /^\d{4}-\d{2}-\d{2}$/.test(v) && v >= '1950-01-01' && v <= '2012-12-31' },
+                { id: 'email', check: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) },
+                { id: 'phone', check: v => /^\d{7,15}$/.test(v.trim()) },
+                { id: 'school', check: v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()) },
+                { id: 'course', check: v => /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'&-]{2,}$/.test(v.trim()) },
+                { id: 'yearLevel', check: v => v.trim().length > 0 },
+                { id: 'gpa', check: v => { const n = parseFloat(v); return !isNaN(n) && n >= 1.0 && n <= 5.0; } },
+                { id: 'incomeBracket', check: v => v.trim().length > 0 },
+                { id: 'statement', check: v => v.trim().length >= 30 }
+            ];
+
+            fields.forEach(f => {
+                const el = document.getElementById(f.id);
+                const err = document.getElementById(`err-${f.id}`);
+                if (!f.check(el.value)) {
+                    err.classList.remove('hidden');
+                    el.classList.add('border-rose-500');
+                    valid = false;
+                } else {
+                    err.classList.add('hidden');
+                    el.classList.remove('border-rose-500');
+                }
+            });
+
+            const certify = document.getElementById('certify');
+            const errCertify = document.getElementById('err-certify');
+            if (!certify.checked) {
+                errCertify.classList.remove('hidden');
+                valid = false;
+            } else {
+                errCertify.classList.add('hidden');
+            }
+
+            return valid;
+        }
+
+        async function handleRegistrationSubmit(e) {
+            e.preventDefault();
+            hideAlert();
+
+            if (!validateRegistrationForm()) {
+                showAlert('warning', 'Incomplete or Invalid Fields', 'Please correct the highlighted fields before submitting.');
+                return;
+            }
+
+            const emailVal = document.getElementById('email').value.trim().toLowerCase();
+            if (appState.applicants.some(a => a.email.toLowerCase() === emailVal && a.status !== 'Rejected')) {
+                showAlert('warning', 'Duplicate Application Blocked', `An active scholarship slot is already registered under ${emailVal}.`);
+                return;
+            }
+
+            const modal = document.getElementById('verifying-modal');
+            modal.classList.remove('hidden');
+
+            try {
+                const refId = `SCH-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+                const timestamp = new Date().toLocaleString('en-US', {
+                    month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+
+                const record = {
+                    refId,
+                    slotNumber: getActiveClaimedCount() + 1,
+                    fullName: document.getElementById('fullName').value.trim(),
+                    dob: document.getElementById('dob').value,
+                    email: document.getElementById('email').value.trim(),
+                    phone: document.getElementById('phone').value.trim(),
+                    school: document.getElementById('school').value.trim(),
+                    course: document.getElementById('course').value.trim(),
+                    yearLevel: document.getElementById('yearLevel').value,
+                    gpa: parseFloat(document.getElementById('gpa').value).toFixed(2),
+                    incomeBracket: document.getElementById('incomeBracket').value,
+                    statement: document.getElementById('statement').value.trim(),
+                    status: 'Slot Reserved',
+                    submittedAt: timestamp,
+                    createdAtMs: Date.now()
+                };
+
+                if (useCloudSync && db && fsOps) {
+                    const settingsRef = getSettingsDocRef();
+                    const appDocRef = fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'applicants', refId);
+
+                    await fsOps.runTransaction(db, async (tx) => {
+                        const sSnap = await tx.get(settingsRef);
+                        const liveMax = sSnap.exists() ? sSnap.data().maxSlots : appState.maxSlots;
+                        const activeNow = appState.applicants.filter(a => a.status !== 'Rejected').length;
+                        if (activeNow >= liveMax) {
+                            throw new Error('QUOTA_FULL');
+                        }
+                        record.slotNumber = activeNow + 1;
+                        tx.set(appDocRef, record);
+                    });
+                } else {
+                    await new Promise(r => setTimeout(r, 450));
+                    if (getRemainingSlots() <= 0) {
+                        throw new Error('QUOTA_FULL');
+                    }
+                    appState.applicants.unshift(record);
+                    saveLocalState();
+                }
+
+                modal.classList.add('hidden');
+                displayReceipt(record);
+                refreshAllUI();
+            } catch (err) {
+                modal.classList.add('hidden');
+                refreshAllUI();
+                if (err.message === 'QUOTA_FULL') {
+                    showAlert('error', 'Slot Verification Failed — Quota Reached', 'All primary slots were just claimed. Please join the Priority Waitlist below.');
+                } else {
+                    showAlert('error', 'Submission Error', err.message || 'Unable to verify slot right now.');
+                }
+            }
+        }
+
+        function displayReceipt(record) {
+            document.getElementById('rec-ref-id').textContent = record.refId;
+            document.getElementById('rec-timestamp').textContent = record.submittedAt;
+            document.getElementById('rec-name').textContent = record.fullName;
+            document.getElementById('rec-dob').textContent = record.dob;
+            document.getElementById('rec-email').textContent = record.email;
+            document.getElementById('rec-phone').textContent = record.phone;
+            document.getElementById('rec-slot-num').textContent = `Slot #${record.slotNumber} of ${appState.maxSlots} (Verified)`;
+            document.getElementById('rec-school').textContent = record.school;
+            document.getElementById('rec-course-year').textContent = `${record.course} — ${record.yearLevel}`;
+            document.getElementById('rec-gpa').textContent = record.gpa;
+            document.getElementById('rec-income').textContent = record.incomeBracket;
+            document.getElementById('rec-statement').textContent = `"${record.statement}"`;
+
+            document.getElementById('registration-form-container').classList.add('hidden');
+            document.getElementById('slots-full-container').classList.add('hidden');
+            document.getElementById('receipt-container').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function registerAnotherApplicant() {
+            document.getElementById('scholarship-form').reset();
+            updateCharCount(document.getElementById('statement'));
+            document.getElementById('receipt-container').classList.add('hidden');
+            refreshAllUI();
+        }
+
+        function copyReferenceId() {
+            const refId = document.getElementById('rec-ref-id').textContent;
+            navigator.clipboard.writeText(refId).then(() => {
+                const btnText = document.getElementById('copy-ref-btn-text');
+                btnText.textContent = 'Copied!';
+                setTimeout(() => (btnText.textContent = 'Copy Reference ID'), 2000);
+            });
+        }
+
+        async function handleWaitlistSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('wl-name').value.trim();
+            const email = document.getElementById('wl-email').value.trim();
+            const school = document.getElementById('wl-school').value.trim();
+
+            if (!name || !email || !school) return;
+            if (appState.waitlist.some(w => w.email.toLowerCase() === email.toLowerCase())) {
+                showAlert('warning', 'Already on Waitlist', 'This email address is already queued on the Priority Waitlist.');
+                return;
+            }
+
+            const entry = {
+                id: `WL-${Date.now()}`,
+                name,
+                email,
+                school,
+                joinedAt: new Date().toLocaleString('en-US', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }),
+                createdAtMs: Date.now()
+            };
+
+            if (useCloudSync && db && fsOps) {
+                await fsOps.setDoc(fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'waitlist', entry.id), entry);
+            } else {
+                appState.waitlist.push(entry);
+                saveLocalState();
+            }
+
+            document.getElementById('waitlist-form-box').classList.add('hidden');
+            document.getElementById('waitlist-success-box').classList.remove('hidden');
+            document.getElementById('waitlist-confirm-text').textContent = `Queue Position #${appState.waitlist.length} reserved for ${name} (${email}).`;
+            refreshAllUI();
+        }
+
+        // =========================================================
+        // STAFF LOGIN, LOGOUT & ACCOUNT MANAGEMENT
+        // =========================================================
+        function openLoginModal() {
+            document.getElementById('login-error-box').classList.add('hidden');
+            document.getElementById('login-username').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('login-username').focus(), 50);
+        }
+
+        function closeLoginModal() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        }
+
+        function togglePasswordVisibility(inputId, iconId) {
+            const inp = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                inp.type = 'password';
+                icon.setAttribute('data-lucide', 'eye');
+            }
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            await ensureDefaultHashesInitialized();
+
+            const uname = document.getElementById('login-username').value.trim().toLowerCase();
+            const pw = document.getElementById('login-password').value;
+            const errBox = document.getElementById('login-error-box');
+
+            const candidate = staffAccounts.find(acc => acc.username.toLowerCase() === uname);
+            if (!candidate) {
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const computedHash = await hashPasswordWithSalt(pw, candidate.salt);
+            if (computedHash === candidate.passwordHash) {
+                activeStaffSessionId = candidate.id;
+                errBox.classList.add('hidden');
+                closeLoginModal();
+                const lockIcon = document.getElementById('tab-admin-lock-icon');
+                if (lockIcon) lockIcon.setAttribute('data-lucide', 'shield-check');
+                switchView('admin');
+            } else {
+                errBox.classList.remove('hidden');
+            }
+        }
+
+        function handleAdminLogout() {
+            activeStaffSessionId = null;
+            const lockIcon = document.getElementById('tab-admin-lock-icon');
+            if (lockIcon) lockIcon.setAttribute('data-lucide', 'lock');
+            switchView('applicant');
+        }
+
+        function openChangePasswordModal() {
+            document.getElementById('cp-feedback').classList.add('hidden');
+            document.getElementById('cp-current').value = '';
+            document.getElementById('cp-new').value = '';
+            document.getElementById('cp-confirm').value = '';
+            document.getElementById('change-password-modal').classList.remove('hidden');
+        }
+
+        function closeChangePasswordModal() {
+            document.getElementById('change-password-modal').classList.add('hidden');
+        }
+
+        async function handleChangePassword(e) {
+            e.preventDefault();
+            const user = getCurrentUser();
+            if (!user) return;
+
+            const curr = document.getElementById('cp-current').value;
+            const nw = document.getElementById('cp-new').value;
+            const cf = document.getElementById('cp-confirm').value;
+            const fb = document.getElementById('cp-feedback');
+
+            const currHash = await hashPasswordWithSalt(curr, user.salt);
+            if (currHash !== user.passwordHash) {
+                fb.textContent = 'Current password is incorrect.';
+                fb.className = 'rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-800';
+                return;
+            }
+            if (nw.length < 6 || nw !== cf) {
+                fb.textContent = 'New passwords must match and be at least 6 characters.';
+                fb.className = 'rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-800';
+                return;
+            }
+
+            user.salt = generateSaltHex();
+            user.passwordHash = await hashPasswordWithSalt(nw, user.salt);
+            saveLocalAccounts();
+            closeChangePasswordModal();
+        }
+
+        async function handleCreateUserAccount(e) {
+            e.preventDefault();
+            if (!getCurrentPermissions().canCreateAccounts) return;
+
+            const fullName = document.getElementById('new-user-fullname').value.trim();
+            const username = document.getElementById('new-user-username').value.trim().toLowerCase();
+            const password = document.getElementById('new-user-password').value;
+            const role = document.getElementById('new-user-role').value;
+            const fb = document.getElementById('create-user-feedback');
+
+            if (staffAccounts.some(a => a.username.toLowerCase() === username)) {
+                fb.textContent = `Username "${username}" already exists.`;
+                fb.className = 'rounded-xl p-2.5 text-xs border bg-rose-50 border-rose-200 text-rose-800';
+                return;
+            }
+
+            const salt = generateSaltHex();
+            const passwordHash = await hashPasswordWithSalt(password, salt);
+
+            staffAccounts.push({
+                id: `acc-${Date.now()}`,
+                fullName,
+                username,
+                salt,
+                passwordHash,
+                role,
+                isPrimary: false
+            });
+            saveLocalAccounts();
+
+            document.getElementById('new-user-fullname').value = '';
+            document.getElementById('new-user-username').value = '';
+            document.getElementById('new-user-password').value = '';
+            fb.textContent = `Account "${username}" (${role.toUpperCase()}) created.`;
+            fb.className = 'rounded-xl p-2.5 text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
+            renderStaffAccountsTable();
+        }
+
+        function deleteStaffAccount(accId) {
+            if (!getCurrentPermissions().canCreateAccounts) return;
+            const target = staffAccounts.find(a => a.id === accId);
+            if (!target || target.isPrimary || target.id === activeStaffSessionId) return;
+            staffAccounts = staffAccounts.filter(a => a.id !== accId);
+            saveLocalAccounts();
+            renderStaffAccountsTable();
+        }
+
+        function renderStaffAccountsTable() {
+            const tbody = document.getElementById('staff-accounts-table-body');
+            const badge = document.getElementById('staff-count-badge');
+            if (!tbody) return;
+            if (badge) badge.textContent = `${staffAccounts.length} Accounts`;
+
+            tbody.innerHTML = staffAccounts.map(acc => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="py-2.5 px-4 font-semibold text-slate-800">${escapeHtml(acc.fullName)}</td>
+                    <td class="py-2.5 px-4 font-mono text-xs text-slate-600">${escapeHtml(acc.username)}</td>
+                    <td class="py-2.5 px-4">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 uppercase">${escapeHtml(acc.role)}</span>
+                    </td>
+                    <td class="py-2.5 px-4 text-right">
+                        ${acc.isPrimary || acc.id === activeStaffSessionId
+                            ? '<span class="text-[11px] text-slate-400 font-medium">Protected</span>'
+                            : `<button onclick="deleteStaffAccount('${acc.id}')" class="text-rose-600 hover:text-rose-800 text-xs font-semibold">Remove</button>`}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // =========================================================
+        // ORGANIZER TABLE, ACTIONS, CSV & MODALS
+        // =========================================================
+        async function updateMaxSlots() {
+            if (!getCurrentPermissions().canEditSlotLimit) return;
+            const val = parseInt(document.getElementById('admin-max-slots-input').value, 10);
+            const active = getActiveClaimedCount();
+            const fb = document.getElementById('admin-slot-feedback');
+
+            if (isNaN(val) || val < 1 || val < active) {
+                fb.innerHTML = `<span class="text-rose-600 font-semibold">Limit must be at least ${Math.max(1, active)} (current claimed slots).</span>`;
+                return;
+            }
+
+            appState.maxSlots = val;
+            saveLocalState();
+            if (useCloudSync && db && fsOps) {
+                await fsOps.setDoc(getSettingsDocRef(), { maxSlots: val }, { merge: true });
+            }
+            fb.innerHTML = `Currently <strong id="admin-slots-summary" class="text-slate-800">${active} / ${val}</strong> slots occupied.`;
+            refreshAllUI();
+        }
+
+        function renderAdminTable() {
+            const tbody = document.getElementById('applicants-table-body');
+            const emptyState = document.getElementById('admin-empty-state');
+            if (!tbody) return;
+
+            const query = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
+            const statusFilter = document.getElementById('admin-status-filter')?.value || 'ALL';
+            const canManage = getCurrentPermissions().canManageApplicants;
+
+            const filtered = appState.applicants.filter(a => {
+                const matchesStatus = statusFilter === 'ALL' || a.status === statusFilter;
+                const matchesQuery = !query ||
+                    a.fullName.toLowerCase().includes(query) ||
+                    a.refId.toLowerCase().includes(query) ||
+                    a.school.toLowerCase().includes(query) ||
+                    a.email.toLowerCase().includes(query);
+                return matchesStatus && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(a => {
+                let badgeClass = 'bg-indigo-100 text-indigo-800';
+                if (a.status === 'Verified Scholar') badgeClass = 'bg-emerald-100 text-emerald-800';
+                if (a.status === 'Rejected') badgeClass = 'bg-rose-100 text-rose-800';
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-4 font-mono text-xs font-bold text-indigo-700">${escapeHtml(a.refId)}</td>
+                        <td class="py-3.5 px-4">
+                            <div class="font-semibold text-slate-900">${escapeHtml(a.fullName)}</div>
+                            <div class="text-xs text-slate-500">${escapeHtml(a.email)}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                            <div class="text-xs font-medium text-slate-800">${escapeHtml(a.school)}</div>
+                            <div class="text-[11px] text-slate-500">${escapeHtml(a.course)} • GPA ${escapeHtml(a.gpa)}</div>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-slate-600">${escapeHtml(a.incomeBracket)}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeClass}">${escapeHtml(a.status)}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            <button onclick="openDetailModal('${a.refId}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">View</button>
+                            ${canManage ? `
+                                <button onclick="updateApplicantStatus('${a.refId}', 'Verified Scholar')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold">Verify</button>
+                                <button onclick="updateApplicantStatus('${a.refId}', 'Rejected')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold">Reject</button>
+                                <button onclick="confirmDeleteApplicant('${a.refId}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Delete</button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function updateApplicantStatus(refId, newStatus) {
+            if (!getCurrentPermissions().canManageApplicants) return;
+            const target = appState.applicants.find(a => a.refId === refId);
+            if (!target) return;
+
+            if (target.status === 'Rejected' && newStatus !== 'Rejected' && getRemainingSlots() <= 0) {
+                alert('All slots are currently full. Increase slot capacity or release another slot first.');
+                return;
+            }
+
+            target.status = newStatus;
+            saveLocalState();
+            if (useCloudSync && db && fsOps) {
+                await fsOps.setDoc(fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'applicants', refId), target, { merge: true });
+            }
+            refreshAllUI();
+        }
+
+        function confirmDeleteApplicant(refId) {
+            if (!getCurrentPermissions().canManageApplicants) return;
+            openConfirmModal(
+                'Delete Applicant Record?',
+                `Deleting ${refId} will permanently remove their submission and immediately release 1 slot back into the live pool.`,
+                async () => {
+                    appState.applicants = appState.applicants.filter(a => a.refId !== refId);
+                    saveLocalState();
+                    if (useCloudSync && db && fsOps) {
+                        await fsOps.deleteDoc(fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'applicants', refId));
+                    }
+                    refreshAllUI();
+                }
+            );
+        }
+
+        function renderWaitlistTable() {
+            const section = document.getElementById('admin-waitlist-section');
+            const tbody = document.getElementById('waitlist-table-body');
+            const pill = document.getElementById('waitlist-badge-pill');
+            if (!section || !tbody) return;
+
+            if (appState.waitlist.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            pill.textContent = `${appState.waitlist.length} Waiting`;
+            const canManage = getCurrentPermissions().canManageApplicants;
+
+            tbody.innerHTML = appState.waitlist.map((w, idx) => `
+                <tr class="hover:bg-amber-50/40">
+                    <td class="py-3 px-4 font-bold text-amber-700">#${idx + 1}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(w.name)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(w.email)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(w.school)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(w.joinedAt)}</td>
+                    <td class="py-3 px-4 text-right">
+                        ${canManage
+                            ? `<button onclick="promoteWaitlistEntry('${w.id}')" class="px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold">Promote to Slot</button>`
+                            : '<span class="text-xs text-slate-400">Read-Only</span>'}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function promoteWaitlistEntry(wlId) {
+            if (!getCurrentPermissions().canManageApplicants) return;
+            if (getRemainingSlots() <= 0) {
+                alert('No available slots. Release a slot or increase the capacity limit first.');
+                return;
+            }
+
+            const entry = appState.waitlist.find(w => w.id === wlId);
+            if (!entry) return;
+
+            const promoted = {
+                refId: `SCH-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+                slotNumber: getActiveClaimedCount() + 1,
+                fullName: entry.name,
+                dob: '2005-01-01',
+                email: entry.email,
+                phone: '0000000000',
+                school: entry.school,
+                course: 'Waitlist Promoted Scholar',
+                yearLevel: '1st Year (Incoming Freshman)',
+                gpa: '1.00',
+                incomeBracket: 'Pending Verification',
+                statement: 'Promoted from priority waitlist by scholarship organizer.',
+                status: 'Slot Reserved',
+                submittedAt: new Date().toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                createdAtMs: Date.now()
+            };
+
+            appState.applicants.unshift(promoted);
+            appState.waitlist = appState.waitlist.filter(w => w.id !== wlId);
+            saveLocalState();
+
+            if (useCloudSync && db && fsOps) {
+                await fsOps.setDoc(fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'applicants', promoted.refId), promoted);
+                await fsOps.deleteDoc(fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'waitlist', wlId));
+            }
+            refreshAllUI();
+        }
+
+        async function simulateFillSlots() {
+            if (!getCurrentPermissions().canManageApplicants) return;
+            const rem = getRemainingSlots();
+            if (rem <= 0) return;
+
+            for (let i = 1; i <= rem; i++) {
+                const sample = {
+                    refId: `SCH-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+                    slotNumber: getActiveClaimedCount() + 1,
+                    fullName: `Sample Applicant ${i}`,
+                    dob: '2005-06-15',
+                    email: `sample.scholar${Date.now()}_${i}@university.edu`,
+                    phone: `0917000000${i}`,
+                    school: 'Camarines Norte State College',
+                    course: 'BS Information Technology',
+                    yearLevel: '2nd Year (Sophomore)',
+                    gpa: '1.50',
+                    incomeBracket: 'Below ₱150,000 / Under $3,000',
+                    statement: 'Sample simulated entry to test full-capacity waitlist queue behavior.',
+                    status: 'Slot Reserved',
+                    submittedAt: new Date().toLocaleString('en-US', { month: 'short', day: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                    createdAtMs: Date.now() + i
+                };
+                appState.applicants.unshift(sample);
+                if (useCloudSync && db && fsOps) {
+                    await fsOps.setDoc(fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'applicants', sample.refId), sample);
+                }
+            }
+            saveLocalState();
+            refreshAllUI();
+        }
+
+        function openResetModal() {
+            if (!getCurrentPermissions().canCreateAccounts) return;
+            openConfirmModal(
+                'Reset Demo Data?',
+                'This will restore the default 5-slot quota and initial sample applicants.',
+                async () => {
+                    appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                    saveLocalState();
+                    refreshAllUI();
+                }
+            );
+        }
+
+        function exportToCSV() {
+            const headers = ['Ref ID', 'Full Name', 'DOB', 'Email', 'Phone', 'School', 'Course', 'Year Level', 'GPA', 'Income Bracket', 'Status', 'Submitted At'];
+            const rows = [headers.map(h => `"${h}"`).join(',')];
+            appState.applicants.forEach(a => {
+                const vals = [a.refId, a.fullName, a.dob, a.email, a.phone, a.school, a.course, a.yearLevel, a.gpa, a.incomeBracket, a.status, a.submittedAt];
+                rows.push(vals.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+            });
+            const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `MicroSlot_Applicants_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function openDetailModal(refId) {
+            const a = appState.applicants.find(item => item.refId === refId);
+            if (!a) return;
+            document.getElementById('modal-ref-id').textContent = a.refId;
+            document.getElementById('modal-applicant-name').textContent = a.fullName;
+            document.getElementById('modal-detail-body').innerHTML = `
+                <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div><span class="text-slate-400 block">Status</span><strong class="text-slate-900">${escapeHtml(a.status)}</strong></div>
+                    <div><span class="text-slate-400 block">Submitted</span><strong class="text-slate-900">${escapeHtml(a.submittedAt)}</strong></div>
+                    <div><span class="text-slate-400 block">Date of Birth</span><strong class="text-slate-900">${escapeHtml(a.dob)}</strong></div>
+                    <div><span class="text-slate-400 block">Mobile Number</span><strong class="text-slate-900">${escapeHtml(a.phone)}</strong></div>
+                    <div class="col-span-2"><span class="text-slate-400 block">Email</span><strong class="text-slate-900">${escapeHtml(a.email)}</strong></div>
+                    <div class="col-span-2"><span class="text-slate-400 block">Institution</span><strong class="text-slate-900">${escapeHtml(a.school)}</strong></div>
+                    <div><span class="text-slate-400 block">Course & Year</span><strong class="text-slate-900">${escapeHtml(a.course)} (${escapeHtml(a.yearLevel)})</strong></div>
+                    <div><span class="text-slate-400 block">GPA / GWA</span><strong class="text-slate-900">${escapeHtml(a.gpa)}</strong></div>
+                    <div class="col-span-2"><span class="text-slate-400 block">Household Income</span><strong class="text-slate-900">${escapeHtml(a.incomeBracket)}</strong></div>
+                </div>
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 mt-3">
+                    <span class="text-xs text-slate-400 block mb-1">Statement of Purpose</span>
+                    <p class="text-xs text-slate-700 leading-relaxed italic">"${escapeHtml(a.statement)}"</p>
+                </div>
+            `;
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        let confirmActionCallback = null;
+        function openConfirmModal(title, desc, onConfirm) {
+            document.getElementById('confirm-modal-title').textContent = title;
+            document.getElementById('confirm-modal-desc').textContent = desc;
+            confirmActionCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmActionCallback = null;
+        }
+
+        document.getElementById('confirm-modal-action-btn').addEventListener('click', async () => {
+            if (typeof confirmActionCallback === 'function') {
+                await confirmActionCallback();
+            }
+            closeConfirmModal();
+        });
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // =========================================================
+        // BOOT APPLICATION IMMEDIATELY
+        // =========================================================
+        async function bootMicroSlotApp() {
+            await ensureDefaultHashesInitialized();
+            refreshAllUI();
+            initFirebaseSync();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootMicroSlotApp);
+        } else {
+            bootMicroSlotApp();
+        }
+    </script>
+</body>
+</html>
