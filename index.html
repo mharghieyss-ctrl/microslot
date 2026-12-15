@@ -623,7 +623,7 @@
                         </div>
                         <p class="text-[11px] text-slate-500 mt-2.5 flex items-center gap-1.5">
                             <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500 flex-shrink-0"></i>
-                            <span>Newly created accounts are synced and can immediately sign in via the Organizer Login modal.</span>
+                            <span>Newly created accounts sync across all devices in real time and can immediately sign in via the Organizer Login modal.</span>
                         </p>
                     </div>
                 </div>
@@ -1296,6 +1296,15 @@
                     }
                 }
 
+                // Seed staff accounts to Firestore if not yet created in the cloud
+                const staffColRef = fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'staff_accounts');
+                const staffSnap = await Promise.race([fsMod.getDocs(staffColRef), timeoutPromise]);
+                if (staffSnap.empty) {
+                    for (const acc of staffAccounts) {
+                        await fsMod.setDoc(fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', acc.id), acc);
+                    }
+                }
+
                 useCloudSync = true;
                 setSyncPillState('cloud', 'Live Cloud Sync');
 
@@ -1323,6 +1332,18 @@
                     appState.waitlist = list;
                     saveLocalState();
                     refreshAllUI();
+                });
+
+                // Real-time listener for Staff Accounts across mobile & desktop
+                fsMod.onSnapshot(staffColRef, (snap) => {
+                    if (!snap.empty) {
+                        const cloudAccounts = [];
+                        snap.forEach(d => cloudAccounts.push(d.data()));
+                        cloudAccounts.sort((a, b) => (b.isPrimary ? 1 : 0) - (a.isPrimary ? 1 : 0));
+                        staffAccounts = cloudAccounts;
+                        saveLocalAccounts();
+                        refreshAllUI();
+                    }
                 });
             } catch (err) {
                 useCloudSync = false;
@@ -1689,7 +1710,7 @@
         }
 
         // =========================================================
-        // STAFF LOGIN, LOGOUT & ACCOUNT MANAGEMENT
+        // STAFF LOGIN, LOGOUT & ACCOUNT MANAGEMENT (CLOUD SYNCED)
         // =========================================================
         function openLoginModal() {
             document.getElementById('login-error-box').classList.add('hidden');
@@ -1787,6 +1808,11 @@
             user.salt = generateSaltHex();
             user.passwordHash = await hashPasswordWithSalt(nw, user.salt);
             saveLocalAccounts();
+
+            if (useCloudSync && db && fsOps) {
+                await fsOps.setDoc(fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', user.id), user, { merge: true });
+            }
+
             closeChangePasswordModal();
         }
 
@@ -1809,7 +1835,7 @@
             const salt = generateSaltHex();
             const passwordHash = await hashPasswordWithSalt(password, salt);
 
-            staffAccounts.push({
+            const newAccount = {
                 id: `acc-${Date.now()}`,
                 fullName,
                 username,
@@ -1817,23 +1843,37 @@
                 passwordHash,
                 role,
                 isPrimary: false
-            });
+            };
+
+            staffAccounts.push(newAccount);
             saveLocalAccounts();
+
+            if (useCloudSync && db && fsOps) {
+                await fsOps.setDoc(fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', newAccount.id), newAccount);
+            }
 
             document.getElementById('new-user-fullname').value = '';
             document.getElementById('new-user-username').value = '';
             document.getElementById('new-user-password').value = '';
-            fb.textContent = `Account "${username}" (${role.toUpperCase()}) created.`;
+            fb.textContent = useCloudSync
+                ? `Account "${username}" (${role.toUpperCase()}) created & synced to cloud.`
+                : `Account "${username}" (${role.toUpperCase()}) created locally.`;
             fb.className = 'rounded-xl p-2.5 text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
             renderStaffAccountsTable();
         }
 
-        function deleteStaffAccount(accId) {
+        async function deleteStaffAccount(accId) {
             if (!getCurrentPermissions().canCreateAccounts) return;
             const target = staffAccounts.find(a => a.id === accId);
             if (!target || target.isPrimary || target.id === activeStaffSessionId) return;
+
             staffAccounts = staffAccounts.filter(a => a.id !== accId);
             saveLocalAccounts();
+
+            if (useCloudSync && db && fsOps) {
+                await fsOps.deleteDoc(fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'staff_accounts', accId));
+            }
+
             renderStaffAccountsTable();
         }
 
