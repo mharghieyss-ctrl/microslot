@@ -101,26 +101,21 @@
                     </div>
                 </div>
 
-                <!-- Mobile Sync Pill -->
-                <button type="button" onclick="openFirebaseConfigModal()" id="cloud-sync-pill-mobile" title="Click to configure or inspect Firebase Cloud Sync" class="sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30">
-                    <span id="cloud-sync-dot-mobile" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-                    <span id="cloud-sync-label-mobile">Connecting...</span>
-                </button>
-            </div>
-
-            <!-- Desktop Sync Pill + View Switcher Tabs -->
-            <div class="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 w-full sm:w-auto">
-                <button type="button" onclick="openFirebaseConfigModal()" id="cloud-sync-pill" title="Click to configure or inspect Firebase Cloud Sync" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-400/30 hover:bg-amber-500/25 transition cursor-pointer">
+                <!-- Live Sync Status Pill -->
+                <span id="cloud-sync-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 border border-amber-400/30 text-amber-200 whitespace-nowrap">
                     <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
                     <span id="cloud-sync-label">Connecting Sync...</span>
-                </button>
+                </span>
+            </div>
 
+            <!-- View Switcher Tabs -->
+            <div class="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3 w-full sm:w-auto">
                 <div class="grid grid-cols-2 sm:flex items-center bg-navy-800 p-1 rounded-xl border border-navy-700 w-full sm:w-auto">
-                    <button id="tab-applicant" onclick="switchView('applicant')" class="flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-navy-900 shadow-sm">
+                    <button type="button" id="tab-applicant" onclick="switchView('applicant')" class="flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-navy-900 shadow-sm cursor-pointer">
                         <i data-lucide="file-edit" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
                         <span>Applicant Portal</span>
                     </button>
-                    <button id="tab-admin" onclick="switchView('admin')" class="flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white">
+                    <button type="button" id="tab-admin" onclick="switchView('admin')" class="flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white cursor-pointer">
                         <i id="tab-admin-lock-icon" data-lucide="lock" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400"></i>
                         <span>Dashboard</span>
                         <span id="admin-badge-count" class="ml-0.5 bg-amber-500 text-navy-900 text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
@@ -991,92 +986,23 @@
         </div>
     </div>
 
-    <!-- Firebase Cloud Sync Configuration & Diagnostics Modal -->
-    <div id="firebase-config-modal" class="hidden fixed inset-0 z-50 bg-navy-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
-            <div class="bg-navy-900 text-white px-5 sm:px-6 py-4 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <div class="p-2 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sky-300">
-                        <i data-lucide="cloud" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-display font-bold text-base">Firebase Cloud Sync Setup & Diagnostics</h4>
-                        <p class="text-xs text-slate-300">Connect GitHub Pages to Firestore for live multi-device sync</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeFirebaseConfigModal()" class="p-1 rounded-lg text-slate-400 hover:text-white">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <div class="p-5 sm:p-6 space-y-4 text-xs max-h-[80vh] overflow-y-auto">
-                <div id="fb-diag-box" class="rounded-xl p-3 border bg-slate-50 border-slate-200 text-slate-700">
-                    <strong>Current Status:</strong> <span id="fb-diag-status">Checking...</span>
-                </div>
-
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-amber-900 space-y-1">
-                    <p class="font-bold">3 Required Checklist Items in Firebase Console:</p>
-                    <ol class="list-decimal pl-4 space-y-0.5">
-                        <li><strong>Authentication → Sign-in method:</strong> Enable <strong>Anonymous</strong>.</li>
-                        <li><strong>Authentication → Settings → Authorized domains:</strong> Add your <code>&lt;username&gt;.github.io</code> domain.</li>
-                        <li><strong>Firestore Database → Rules:</strong> Allow read/write when <code>request.auth != null</code>.</li>
-                    </ol>
-                </div>
-
-                <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Paste Your Firebase Config (JSON or JS Snippet)</label>
-                    <textarea id="fb-config-input" rows="5" placeholder='{"apiKey": "AIza...", "authDomain": "...", "projectId": "...", "appId": "..."}'
-                        class="w-full rounded-xl border border-slate-300 p-3 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
-                    <p id="fb-config-msg" class="hidden mt-1.5 font-medium"></p>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-                    <button type="button" onclick="clearSavedFirebaseConfig()" class="px-3 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold">
-                        Reset Config
-                    </button>
-                    <div class="flex gap-2">
-                        <button type="button" onclick="closeFirebaseConfigModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50">
-                            Close
-                        </button>
-                        <button type="button" onclick="saveAndReconnectFirebase()" class="px-4 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold">
-                            Save & Connect Sync
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200/80 py-5 sm:py-6 mt-auto no-print">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500 text-center sm:text-left">
             <p>© 2026 MicroSlot Scholarship System. Real-Time Slot Quota Registration Portal.</p>
             <p class="flex items-center justify-center gap-1.5">
-                <span id="footer-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span id="footer-sync-text">Connecting Sync...</span>
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>Real-Time Quota Engine Active</span>
             </p>
         </div>
     </footer>
 
     <!-- =========================================================
-         FIREBASE SDK & REAL-TIME ATOMIC SLOT SYNC + 3-ROLE RBAC
+         CORE APP ENGINE (INSTANT LOCAL + ASYNC FIREBASE SYNC)
          ========================================================= -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import {
-            getFirestore,
-            doc,
-            getDoc,
-            setDoc,
-            deleteDoc,
-            onSnapshot,
-            collection,
-            runTransaction
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+    <script>
         /**
-         * STEP 3: PASTE YOUR NEW FIREBASE WEB APP CONFIG HERE
-         * Replace the placeholder strings below with the firebaseConfig from your new Firebase Console project.
+         * PASTE YOUR FIREBASE WEB APP CONFIG HERE
          */
         const firebaseConfig = {
   apiKey: "AIzaSyBZV_IeDU7CuSNlIRN5670v24s6oikSPeA",
@@ -1087,327 +1013,26 @@
   appId: "1:408462939358:web:1758b07b76ec5890119e4f",
   measurementId: "G-LNSMSJ2GFD"
 };
+
         const STORAGE_KEY_DATA = 'microslot_scholarship_data_v4';
         const STORAGE_KEY_ACCOUNTS = 'microslot_staff_accounts_v4_hashed';
-        const STORAGE_KEY_FB_CONFIG = 'microslot_firebase_custom_config_v2';
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'microslot-live-portal';
 
         let db = null;
         let auth = null;
         let fbUser = null;
         let useCloudSync = false;
+        let fsOps = null; // Populated when Firebase SDK loads
         let activeStaffSessionId = null;
-        let lastSyncDiagnostic = 'Initializing connection...';
 
         const ROLE_PERMISSIONS = {
-            admin: {
-                label: 'ADMIN',
-                scopeSummary: 'Full Access: Account Creation, Slot Limits & Applications',
-                canCreateAccounts: true,
-                canEditSlotLimit: true,
-                canManageApplicants: true
-            },
-            registrar: {
-                label: 'REGISTRAR',
-                scopeSummary: 'Operational Scope: Manage Applicants & Waitlist (No Account Creation / Slot Limit Edits)',
-                canCreateAccounts: false,
-                canEditSlotLimit: false,
-                canManageApplicants: true
-            },
-            viewer: {
-                label: 'VIEWER',
-                scopeSummary: 'Read-Only Audit Scope: Inspect Applications & Export CSV',
-                canCreateAccounts: false,
-                canEditSlotLimit: false,
-                canManageApplicants: false
-            }
-        };
-
-        const SEED_ACCOUNTS = [
-            {
-                id: 'acc-admin-1',
-                fullName: 'System Administrator',
-                username: 'admin',
-                rawPassword: 'admin2026',
-                role: 'admin',
-                isPrimary: true
-            },
-            {
-                id: 'acc-reg-1',
-                fullName: 'Lead Scholarship Registrar',
-                username: 'registrar',
-                rawPassword: 'reg2026',
-                role: 'registrar',
-                isPrimary: false
-            },
-            {
-                id: 'acc-view-1',
-                fullName: 'Committee Reviewer / Auditor',
-                username: 'viewer',
-                rawPassword: 'view2026',
-                role: 'viewer',
-                isPrimary: false
-            }
-        ];
-
-        const DEFAULT_STATE = {
-            maxSlots: 5,
-            applicants: [
-                {
-                    refId: 'SCH-2026-8412',
-                    slotNumber: 1,
-                    fullName: 'Elena Grace Mendoza',
-                    dob: '2004-05-14',
-                    email: 'elena.mendoza@up.edu.ph',
-                    phone: '+63 917 442 8810',
-                    school: 'University of the Philippines Diliman',
-                    course: 'BS Civil Engineering',
-                    yearLevel: '3rd Year (Junior)',
-                    gpa: '1.38 GWA',
-                    incomeBracket: '₱150,000 – ₱300,000 ($3,000 – $6,000)',
-                    statement: 'As a dedicated civil engineering student, this grant will fund my structural materials research and thesis fieldwork on flood-resilient rural housing.',
-                    status: 'Verified Scholar',
-                    submittedAt: 'Dec 15, 2026, 08:45 AM'
-                },
-                {
-                    refId: 'SCH-2026-9104',
-                    slotNumber: 2,
-                    fullName: 'Marcus Vance Reyes',
-                    dob: '2005-09-22',
-                    email: 'mreyes@admu.edu.ph',
-                    phone: '+63 918 559 2011',
-                    school: 'Ateneo de Naga University',
-                    course: 'BS Computer Science',
-                    yearLevel: '2nd Year (Sophomore)',
-                    gpa: '3.88 / 4.00',
-                    incomeBracket: 'Below ₱150,000 / Under $3,000',
-                    statement: 'Coming from a rural province, I want to build accessible educational software for public schools while relieving my parents of tuition expenses.',
-                    status: 'Slot Reserved',
-                    submittedAt: 'Dec 15, 2026, 09:15 AM'
-                }
-            ],
-            waitlist: []
-        };
-
-        let appState = loadLocalState();
-        let staffAccounts = loadLocalAccounts();
-        let currentReceiptRefId = '';
-        let pendingConfirmCallback = null;
-
-        // =========================================================
-        // PERSISTENCE, CRYPTOGRAPHY & FIREBASE SYNC ENGINE
-        // =========================================================
-        function loadLocalState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY_DATA);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed.maxSlots === 'number' && Array.isArray(parsed.applicants)) {
-                        parsed.waitlist = Array.isArray(parsed.waitlist) ? parsed.waitlist : [];
-                        return parsed;
-                    }
-                }
-            } catch (e) {
-                console.warn('Local state load fallback:', e);
-            }
-            return JSON.parse(JSON.stringify(DEFAULT_STATE));
-        }
-
-        function saveLocalState() {
-            try {
-                localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appState));
-            } catch (e) {
-                console.warn('Local state save failed:', e);
-            }
-        }
-
-        function loadLocalAccounts() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY_ACCOUNTS);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        return parsed;
-                    }
-                }
-            } catch (e) {
-                console.warn('Local accounts load fallback:', e);
-            }
-            return [];
-        }
-
-        function saveLocalAccounts() {
-            try {
-                localStorage.setItem(STORAGE_KEY_ACCOUNTS, JSON.stringify(staffAccounts));
-            } catch (e) {
-                console.warn('Local accounts save failed:', e);
-            }
-        }
-
-        function generateHexSalt(bytesLen = 16) {
-            if (window.crypto && window.crypto.getRandomValues) {
-                const arr = new Uint8Array(bytesLen);
-                window.crypto.getRandomValues(arr);
-                return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
-            }
-            let out = '';
-            for (let i = 0; i < bytesLen * 2; i++) {
-                out += Math.floor(Math.random() * 16).toString(16);
-            }
-            return out;
-        }
-
-        // Pure-JS SHA-256 fallback when window.crypto.subtle is unavailable (e.g. non-HTTPS local file)
-        function sha256Fallback(ascii) {
-            function rightRotate(value, amount) {
-                return (value >>> amount) | (value << (32 - amount));
-            }
-            const maxWord = Math.pow(2, 32);
-            let result = '';
-            const words = [];
-            const asciiBitLength = ascii.length * 8;
-            const hash = [];
-            const k = [];
-            let primeCounter = 0;
-            const isComposite = {};
-            for (let candidate = 2; primeCounter < 64; candidate++) {
-                if (!isComposite[candidate]) {
-                    for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
-                    hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
-                    k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
-                }
-            }
-            ascii += '\x80';
-            while ((ascii.length % 64) - 56) ascii += '\x00';
-            for (let i = 0; i < ascii.length; i++) {
-                const j = ascii.charCodeAt(i);
-                words[i >> 2] |= j << (((3 - i) % 4) * 8);
-            }
-            words[words.length] = (asciiBitLength / maxWord) | 0;
-            words[words.length] = asciiBitLength;
-            for (let j = 0; j < words.length; ) {
-                const w = words.slice(j, (j += 16));
-                const oldHash = hash.slice(0);
-                for (let i = 0; i < 64; i++) {
-                    const w15 = w[i - 15], w2 = w[i - 2];
-                    const a = hash[0], e = hash[4];
-                    const temp1 =
-                        hash[7] +
-                        (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
-                        ((e & hash[5]) ^ (~e & hash[6])) +
-                        k[i] +
-                        (w[i] =
-                            i < 16
-                                ? w[i]
-                                : (w[i - 16] +
-                                      (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
-                                      w[i - 7] +
-                                      (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) |
-                                  0);
-                    const temp2 =
-                        (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
-                        ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-                    hash.unshift((temp1 + temp2) | 0);
-                    hash[4] = (hash[4] + temp1) | 0;
-                    hash.pop();
-                }
-                for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
-            }
-            for (let i = 0; i < 8; i++) {
-                for (let j = 3; j + 1; j--) {
-                    const b = (hash[i] >> (j * 8)) & 255;
-                    result += (b < 16 ? 0 : '') + b.toString(16);
-                }
-            }
-            return result;
-        }
-
-        async function hashPasswordWithSalt(password, salt) {
-            const payload = `${salt}:${password}`;
-            try {
-                if (window.crypto && window.crypto.subtle) {
-                    const encoder = new TextEncoder();
-                    const data = encoder.encode(payload);
-                    const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
-                    return Array.from(new Uint8Array(hashBuffer), b => b.toString(16).padStart(2, '0')).join('');
-                }
-            } catch (e) {
-                console.warn('SubtleCrypto unavailable, using fallback SHA-256');
-            }
-            return sha256Fallback(unescape(encodeURIComponent(payload)));
-        }
-
-        async function ensureDefaultHashesInitialized() {
-            if (staffAccounts.length === 0) {
-                const seeded = [];
-                for (const s of SEED_ACCOUNTS) {
-                    const salt = generateHexSalt(16);
-                    const passwordHash = await hashPasswordWithSalt(s.rawPassword, salt);
-                    seeded.push({
-                        id: s.id,
-                        fullName: s.fullName,
-                        username: s.username,
-                        salt,
-                        passwordHash,
-                        role: s.role,
-                        isPrimary: s.isPrimary
-                    });
-                }
+// ... existing code ... -->
                 staffAccounts = seeded;
                 saveLocalAccounts();
             }
         }
 
-        function updateSyncStatusUI(mode, label, diagnosticText) {
-            lastSyncDiagnostic = diagnosticText || label;
-            const desktopPill = document.getElementById('cloud-sync-pill');
-            const desktopDot = document.getElementById('cloud-sync-dot');
-            const desktopLabel = document.getElementById('cloud-sync-label');
-            const mobilePill = document.getElementById('cloud-sync-pill-mobile');
-            const mobileDot = document.getElementById('cloud-sync-dot-mobile');
-            const mobileLabel = document.getElementById('cloud-sync-label-mobile');
-            const footerDot = document.getElementById('footer-sync-dot');
-            const footerText = document.getElementById('footer-sync-text');
-
-            if (desktopLabel) desktopLabel.textContent = label;
-            if (mobileLabel) mobileLabel.textContent = mode === 'cloud' ? 'Cloud Live' : 'Local Mode';
-            if (footerText) footerText.textContent = label;
-
-            const isCloud = mode === 'cloud';
-            const isWarn = mode === 'local';
-
-            if (desktopPill) {
-                desktopPill.className = isCloud
-                    ? 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/25 transition cursor-pointer'
-                    : 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30 hover:bg-sky-500/25 transition cursor-pointer';
-            }
-            if (desktopDot) {
-                desktopDot.className = isCloud ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-sky-400';
-            }
-            if (mobilePill) {
-                mobilePill.className = isCloud
-                    ? 'sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
-                    : 'sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-400/30';
-            }
-            if (mobileDot) {
-                mobileDot.className = isCloud ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-sky-400';
-            }
-            if (footerDot) {
-                footerDot.className = isCloud ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-sky-500';
-            }
-            const diagEl = document.getElementById('fb-diag-status');
-            if (diagEl) diagEl.textContent = lastSyncDiagnostic;
-        }
-
         function resolveActiveFirebaseConfig() {
-            try {
-                const saved = localStorage.getItem(STORAGE_KEY_FB_CONFIG);
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    if (parsed && parsed.apiKey && parsed.projectId) return parsed;
-                }
-            } catch (e) {}
-
             if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                 try {
                     return JSON.parse(__firebase_config);
@@ -1425,55 +1050,78 @@
         }
 
         function getSettingsDocRef() {
-            return doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'quota');
+            return fsOps.doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'quota');
+        }
+
+        function setSyncPillState(mode, labelText) {
+            const pill = document.getElementById('cloud-sync-pill');
+            const dot = document.getElementById('cloud-sync-dot');
+            const label = document.getElementById('cloud-sync-label');
+            if (!pill || !dot || !label) return;
+
+            label.textContent = labelText;
+            if (mode === 'cloud') {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 whitespace-nowrap';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            } else if (mode === 'local') {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/20 border border-sky-400/30 text-sky-200 whitespace-nowrap';
+                dot.className = 'w-2 h-2 rounded-full bg-sky-400';
+            } else {
+                pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 border border-amber-400/30 text-amber-200 whitespace-nowrap';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+            }
         }
 
         async function initFirebaseSync() {
             const cfg = resolveActiveFirebaseConfig();
             if (!cfg) {
                 useCloudSync = false;
-                updateSyncStatusUI(
-                    'local',
-                    'Local Mode (Click to Setup Cloud)',
-                    'No Firebase keys configured yet. Running in instant offline/local browser mode. Click "Save & Connect Sync" after pasting your Firebase config.'
-                );
+                setSyncPillState('local', 'Local Mode');
                 return;
             }
 
-            try {
-                const fbApp = initializeApp(cfg);
-                auth = getAuth(fbApp);
-                db = getFirestore(fbApp);
+            setSyncPillState('connecting', 'Connecting Sync...');
 
+            try {
                 const timeoutPromise = new Promise((_, reject) =>
-                    setTimeout(() => reject(new Error('Connection timed out (8s). Check Authorized Domains & Anonymous Auth in Firebase Console.')), 8000)
+                    setTimeout(() => reject(new Error('Firebase sync timeout')), 8000)
                 );
 
+                const [appMod, authMod, fsMod] = await Promise.race([
+                    Promise.all([
+                        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+                        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+                        import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js")
+                    ]),
+                    timeoutPromise
+                ]);
+
+                fsOps = fsMod;
+                const fbApp = appMod.initializeApp(cfg);
+                auth = authMod.getAuth(fbApp);
+                db = fsMod.getFirestore(fbApp);
+
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await Promise.race([signInWithCustomToken(auth, __initial_auth_token), timeoutPromise]);
+                    await Promise.race([authMod.signInWithCustomToken(auth, __initial_auth_token), timeoutPromise]);
                 } else {
-                    await Promise.race([signInAnonymously(auth), timeoutPromise]);
+                    await Promise.race([authMod.signInAnonymously(auth), timeoutPromise]);
                 }
 
                 fbUser = auth.currentUser;
                 const settingsRef = getSettingsDocRef();
-                const settingsSnap = await Promise.race([getDoc(settingsRef), timeoutPromise]);
+                const settingsSnap = await Promise.race([fsMod.getDoc(settingsRef), timeoutPromise]);
 
                 if (!settingsSnap.exists()) {
-                    await setDoc(settingsRef, { maxSlots: appState.maxSlots });
+                    await fsMod.setDoc(settingsRef, { maxSlots: appState.maxSlots });
                     for (const seedApp of appState.applicants) {
-                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applicants', seedApp.refId), seedApp);
+                        await fsMod.setDoc(fsMod.doc(db, 'artifacts', appId, 'public', 'data', 'applicants', seedApp.refId), seedApp);
                     }
                 }
 
                 useCloudSync = true;
-                updateSyncStatusUI(
-                    'cloud',
-                    'Live Cloud Sync Active',
-                    `Connected to Firebase project "${cfg.projectId}" (UID: ${fbUser ? fbUser.uid.slice(0, 8) : 'anon'}).`
-                );
+                setSyncPillState('cloud', 'Live Cloud Sync');
 
-                onSnapshot(settingsRef, (snap) => {
+                fsMod.onSnapshot(settingsRef, (snap) => {
                     if (snap.exists() && typeof snap.data().maxSlots === 'number') {
                         appState.maxSlots = snap.data().maxSlots;
                         saveLocalState();
@@ -1481,7 +1129,7 @@
                     }
                 });
 
-                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'applicants'), (snap) => {
+                fsMod.onSnapshot(fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'applicants'), (snap) => {
                     const list = [];
                     snap.forEach(d => list.push(d.data()));
                     list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
@@ -1490,7 +1138,7 @@
                     refreshAllUI();
                 });
 
-                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'waitlist'), (snap) => {
+                fsMod.onSnapshot(fsMod.collection(db, 'artifacts', appId, 'public', 'data', 'waitlist'), (snap) => {
                     const list = [];
                     snap.forEach(d => list.push(d.data()));
                     list.sort((a, b) => (a.createdAtMs || 0) - (b.createdAtMs || 0));
@@ -1500,1109 +1148,12 @@
                 });
             } catch (err) {
                 useCloudSync = false;
-                const reason = err && err.code ? `${err.code}: ${err.message}` : (err.message || 'Unknown Firebase error');
-                updateSyncStatusUI(
-                    'local',
-                    'Local Fallback (Click to Fix Sync)',
-                    `Cloud sync fell back to Local Mode — ${reason}`
-                );
+                setSyncPillState('local', 'Local Mode');
             }
         }
-
-        window.openFirebaseConfigModal = function() {
-            const diagEl = document.getElementById('fb-diag-status');
-            if (diagEl) diagEl.textContent = lastSyncDiagnostic;
-            const existing = resolveActiveFirebaseConfig();
-            const input = document.getElementById('fb-config-input');
-            if (existing && input && !input.value.trim()) {
-                input.value = JSON.stringify(existing, null, 2);
-            }
-            document.getElementById('firebase-config-modal').classList.remove('hidden');
-            lucide.createIcons();
-        };
-
-        window.closeFirebaseConfigModal = function() {
-            document.getElementById('firebase-config-modal').classList.add('hidden');
-        };
-
-        window.saveAndReconnectFirebase = function() {
-            const raw = document.getElementById('fb-config-input').value.trim();
-            const msgEl = document.getElementById('fb-config-msg');
-            try {
-                let parsed = null;
-                if (raw.startsWith('{')) {
-                    parsed = JSON.parse(raw);
-                } else {
-                    const apiKey = (raw.match(/apiKey\s*:\s*["']([^"']+)["']/) || [])[1];
-                    const authDomain = (raw.match(/authDomain\s*:\s*["']([^"']+)["']/) || [])[1];
-                    const projectId = (raw.match(/projectId\s*:\s*["']([^"']+)["']/) || [])[1];
-                    const storageBucket = (raw.match(/storageBucket\s*:\s*["']([^"']+)["']/) || [])[1];
-                    const messagingSenderId = (raw.match(/messagingSenderId\s*:\s*["']([^"']+)["']/) || [])[1];
-                    const appIdVal = (raw.match(/appId\s*:\s*["']([^"']+)["']/) || [])[1];
-                    if (apiKey && projectId) {
-                        parsed = { apiKey, authDomain, projectId, storageBucket, messagingSenderId, appId: appIdVal };
-                    }
-                }
-                if (!parsed || !parsed.apiKey || !parsed.projectId) {
-                    throw new Error('Could not find apiKey and projectId in your pasted snippet.');
-                }
-                localStorage.setItem(STORAGE_KEY_FB_CONFIG, JSON.stringify(parsed));
-                msgEl.textContent = 'Saved! Reloading to connect Firebase...';
-                msgEl.className = 'mt-1.5 font-medium text-emerald-700';
-                msgEl.classList.remove('hidden');
-                setTimeout(() => window.location.reload(), 600);
-            } catch (err) {
-                msgEl.textContent = err.message;
-                msgEl.className = 'mt-1.5 font-medium text-rose-600';
-                msgEl.classList.remove('hidden');
-            }
-        };
-
-        window.clearSavedFirebaseConfig = function() {
-            localStorage.removeItem(STORAGE_KEY_FB_CONFIG);
-            window.location.reload();
-        };
 
         // =========================================================
         // QUOTA, UI & NAVIGATION HELPERS
         // =========================================================
         function getActiveClaimedCount() {
-            return appState.applicants.filter(a => a.status !== 'Rejected').length;
-        }
-
-        function getRemainingSlots() {
-            return Math.max(0, appState.maxSlots - getActiveClaimedCount());
-        }
-
-        function getCurrentStaffUser() {
-            if (!activeStaffSessionId) return null;
-            return staffAccounts.find(acc => acc.id === activeStaffSessionId) || null;
-        }
-
-        function getCurrentPermissions() {
-            const user = getCurrentStaffUser();
-            if (!user) {
-                return {
-                    label: 'GUEST',
-                    scopeSummary: 'Public Applicant Access',
-                    canCreateAccounts: false,
-                    canEditSlotLimit: false,
-                    canManageApplicants: false
-                };
-            }
-            return ROLE_PERMISSIONS[user.role] || ROLE_PERMISSIONS.viewer;
-        }
-
-        window.updateCharCount = function(textarea) {
-            const counter = document.getElementById('char-counter');
-            if (counter && textarea) {
-                counter.textContent = `${textarea.value.length} / 500 chars (min 30)`;
-            }
-        };
-
-        function showAlert(type, title, message) {
-            const banner = document.getElementById('form-alert-banner');
-            const icon = document.getElementById('form-alert-icon');
-            const titleEl = document.getElementById('form-alert-title');
-            const msgEl = document.getElementById('form-alert-message');
-
-            banner.className = 'rounded-2xl p-4 border flex items-start gap-3 transition-all';
-            if (type === 'error') {
-                banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
-                icon.setAttribute('data-lucide', 'x-circle');
-            } else if (type === 'warning') {
-                banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
-                icon.setAttribute('data-lucide', 'alert-triangle');
-            } else {
-                banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
-                icon.setAttribute('data-lucide', 'check-circle-2');
-            }
-
-            titleEl.textContent = title;
-            msgEl.textContent = message;
-            banner.classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        window.hideAlert = function() {
-            document.getElementById('form-alert-banner').classList.add('hidden');
-        };
-
-        window.switchView = function(view) {
-            const applicantView = document.getElementById('view-applicant');
-            const adminView = document.getElementById('view-admin');
-            const tabApplicant = document.getElementById('tab-applicant');
-            const tabAdmin = document.getElementById('tab-admin');
-
-            if (view === 'admin') {
-                if (!getCurrentStaffUser()) {
-                    openLoginModal();
-                    return;
-                }
-                applicantView.classList.add('hidden');
-                adminView.classList.remove('hidden');
-                tabAdmin.className = 'flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-navy-900 shadow-sm';
-                tabApplicant.className = 'flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white';
-                applyRolePermissionsToDashboard();
-                renderAdminDashboard();
-            } else {
-                adminView.classList.add('hidden');
-                applicantView.classList.remove('hidden');
-                tabApplicant.className = 'flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-navy-900 shadow-sm';
-                tabAdmin.className = 'flex items-center justify-center space-x-1.5 sm:space-x-2 px-3 sm:px-4 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white';
-            }
-            lucide.createIcons();
-        };
-
-        function updateAdminNavLockState() {
-            const lockIcon = document.getElementById('tab-admin-lock-icon');
-            if (!lockIcon) return;
-            if (getCurrentStaffUser()) {
-                lockIcon.setAttribute('data-lucide', 'shield-check');
-                lockIcon.className = 'w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500';
-            } else {
-                lockIcon.setAttribute('data-lucide', 'lock');
-                lockIcon.className = 'w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400';
-            }
-            lucide.createIcons();
-        }
-
-        function refreshAllUI() {
-            const total = appState.maxSlots;
-            const taken = getActiveClaimedCount();
-            const remaining = getRemainingSlots();
-            const pct = total > 0 ? Math.round((remaining / total) * 100) : 0;
-
-            document.getElementById('slots-remaining-display').textContent = remaining;
-            document.getElementById('slots-total-display').textContent = total;
-            document.getElementById('slots-taken-text').textContent = `${taken} slot${taken === 1 ? '' : 's'} claimed`;
-            document.getElementById('slots-percentage-text').textContent = `${pct}% available`;
-            document.getElementById('admin-badge-count').textContent = taken;
-
-            const progressBar = document.getElementById('slot-progress-bar');
-            progressBar.style.width = `${pct}%`;
-
-            const badge = document.getElementById('slot-status-badge');
-            const formContainer = document.getElementById('registration-form-container');
-            const fullContainer = document.getElementById('slots-full-container');
-            const receiptVisible = !document.getElementById('receipt-container').classList.contains('hidden');
-
-            if (remaining === 0) {
-                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200';
-                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span> REGISTRATION CLOSED (FULL)';
-                progressBar.className = 'bg-rose-600 h-2.5 rounded-full transition-all duration-500 ease-out';
-                if (!receiptVisible) {
-                    formContainer.classList.add('hidden');
-                    fullContainer.classList.remove('hidden');
-                }
-            } else if (remaining <= Math.max(2, Math.ceil(total * 0.25))) {
-                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200';
-                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> ALMOST FULL — HURRY';
-                progressBar.className = 'bg-amber-500 h-2.5 rounded-full transition-all duration-500 ease-out';
-                if (!receiptVisible) {
-                    fullContainer.classList.add('hidden');
-                    formContainer.classList.remove('hidden');
-                }
-            } else {
-                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
-                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> REGISTRATION OPEN';
-                progressBar.className = 'bg-emerald-600 h-2.5 rounded-full transition-all duration-500 ease-out';
-                if (!receiptVisible) {
-                    fullContainer.classList.add('hidden');
-                    formContainer.classList.remove('hidden');
-                }
-            }
-
-            if (!document.getElementById('view-admin').classList.contains('hidden')) {
-                renderAdminDashboard();
-            }
-            lucide.createIcons();
-        }
-
-        // =========================================================
-        // STAFF AUTHENTICATION & 3-ROLE RBAC MANAGEMENT
-        // =========================================================
-        function openLoginModal() {
-            document.getElementById('login-error-box').classList.add('hidden');
-            document.getElementById('login-username').value = '';
-            document.getElementById('login-password').value = '';
-            document.getElementById('admin-login-modal').classList.remove('hidden');
-            lucide.createIcons();
-            setTimeout(() => document.getElementById('login-username').focus(), 50);
-        }
-
-        window.closeLoginModal = function() {
-            document.getElementById('admin-login-modal').classList.add('hidden');
-        };
-
-        window.togglePasswordVisibility = function(inputId, iconId) {
-            const input = document.getElementById(inputId);
-            const icon = document.getElementById(iconId);
-            if (!input || !icon) return;
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.setAttribute('data-lucide', 'eye-off');
-            } else {
-                input.type = 'password';
-                icon.setAttribute('data-lucide', 'eye');
-            }
-            lucide.createIcons();
-        };
-
-        window.handleAdminLogin = async function(event) {
-            event.preventDefault();
-            const username = document.getElementById('login-username').value.trim().toLowerCase();
-            const password = document.getElementById('login-password').value;
-            const errBox = document.getElementById('login-error-box');
-
-            const candidate = staffAccounts.find(acc => acc.username.toLowerCase() === username);
-            if (!candidate) {
-                errBox.classList.remove('hidden');
-                return;
-            }
-
-            const computedHash = await hashPasswordWithSalt(password, candidate.salt);
-            if (computedHash !== candidate.passwordHash) {
-                errBox.classList.remove('hidden');
-                return;
-            }
-
-            errBox.classList.add('hidden');
-            activeStaffSessionId = candidate.id;
-            closeLoginModal();
-            updateAdminNavLockState();
-            switchView('admin');
-        };
-
-        window.handleAdminLogout = function() {
-            activeStaffSessionId = null;
-            updateAdminNavLockState();
-            switchView('applicant');
-        };
-
-        function applyRolePermissionsToDashboard() {
-            const user = getCurrentStaffUser();
-            if (!user) return;
-            const perms = getCurrentPermissions();
-
-            document.getElementById('session-display-name').textContent = user.fullName;
-            document.getElementById('session-role-badge').textContent = `ROLE: ${perms.label}`;
-            document.getElementById('session-admin-user').textContent = user.username;
-            document.getElementById('session-scope-summary').textContent = perms.scopeSummary;
-
-            const userMgmtPanel = document.getElementById('admin-user-management-panel');
-            if (perms.canCreateAccounts) {
-                userMgmtPanel.classList.remove('hidden');
-                renderStaffAccountsTable();
-            } else {
-                userMgmtPanel.classList.add('hidden');
-            }
-
-            document.getElementById('admin-max-slots-input').disabled = !perms.canEditSlotLimit;
-            document.getElementById('admin-update-slots-btn').disabled = !perms.canEditSlotLimit;
-            document.getElementById('btn-simulate-fill').disabled = !perms.canManageApplicants;
-            document.getElementById('btn-reset-demo').disabled = !perms.canCreateAccounts;
-        }
-
-        function renderStaffAccountsTable() {
-            const tbody = document.getElementById('staff-accounts-table-body');
-            const badge = document.getElementById('staff-count-badge');
-            if (!tbody) return;
-            badge.textContent = `${staffAccounts.length} Account${staffAccounts.length === 1 ? '' : 's'}`;
-
-            tbody.innerHTML = staffAccounts.map(acc => `
-                <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 px-4 font-semibold text-slate-900">${escapeHtml(acc.fullName)}</td>
-                    <td class="py-2.5 px-4 font-mono text-xs text-slate-600">${escapeHtml(acc.username)}</td>
-                    <td class="py-2.5 px-4">
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
-                            ${escapeHtml(acc.role)}
-                        </span>
-                    </td>
-                    <td class="py-2.5 px-4 text-right">
-                        ${acc.isPrimary || acc.id === activeStaffSessionId
-                            ? '<span class="text-[11px] text-slate-400 italic">Protected</span>'
-                            : `<button onclick="deleteStaffAccount('${escapeHtml(acc.id)}')" class="text-xs font-semibold text-rose-600 hover:underline">Remove</button>`}
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        window.handleCreateUserAccount = async function(event) {
-            event.preventDefault();
-            if (!getCurrentPermissions().canCreateAccounts) return;
-
-            const fullName = document.getElementById('new-user-fullname').value.trim();
-            const username = document.getElementById('new-user-username').value.trim().toLowerCase();
-            const password = document.getElementById('new-user-password').value;
-            const role = document.getElementById('new-user-role').value;
-            const feedback = document.getElementById('create-user-feedback');
-
-            if (staffAccounts.some(a => a.username.toLowerCase() === username)) {
-                feedback.textContent = `Username "${username}" is already taken.`;
-                feedback.className = 'rounded-xl p-2.5 text-xs border bg-rose-50 border-rose-200 text-rose-800';
-                feedback.classList.remove('hidden');
-                return;
-            }
-
-            const salt = generateHexSalt(16);
-            const passwordHash = await hashPasswordWithSalt(password, salt);
-            staffAccounts.push({
-                id: 'acc-' + Date.now(),
-                fullName,
-                username,
-                salt,
-                passwordHash,
-                role,
-                isPrimary: false
-            });
-            saveLocalAccounts();
-
-            document.getElementById('new-user-fullname').value = '';
-            document.getElementById('new-user-username').value = '';
-            document.getElementById('new-user-password').value = '';
-            feedback.textContent = `Account "${username}" (${role.toUpperCase()}) created and activated.`;
-            feedback.className = 'rounded-xl p-2.5 text-xs border bg-emerald-50 border-emerald-200 text-emerald-800';
-            feedback.classList.remove('hidden');
-            renderStaffAccountsTable();
-        };
-
-        window.deleteStaffAccount = function(accId) {
-            if (!getCurrentPermissions().canCreateAccounts) return;
-            staffAccounts = staffAccounts.filter(a => a.id !== accId || a.isPrimary || a.id === activeStaffSessionId);
-            saveLocalAccounts();
-            renderStaffAccountsTable();
-        };
-
-        window.openChangePasswordModal = function() {
-            document.getElementById('cp-feedback').classList.add('hidden');
-            document.getElementById('cp-current').value = '';
-            document.getElementById('cp-new').value = '';
-            document.getElementById('cp-confirm').value = '';
-            document.getElementById('change-password-modal').classList.remove('hidden');
-        };
-
-        window.closeChangePasswordModal = function() {
-            document.getElementById('change-password-modal').classList.add('hidden');
-        };
-
-        window.handleChangePassword = async function(event) {
-            event.preventDefault();
-            const user = getCurrentStaffUser();
-            if (!user) return;
-
-            const curr = document.getElementById('cp-current').value;
-            const nw = document.getElementById('cp-new').value;
-            const conf = document.getElementById('cp-confirm').value;
-            const fb = document.getElementById('cp-feedback');
-
-            const currHash = await hashPasswordWithSalt(curr, user.salt);
-            if (currHash !== user.passwordHash) {
-                fb.textContent = 'Current password is incorrect.';
-                fb.className = 'rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-800';
-                fb.classList.remove('hidden');
-                return;
-            }
-            if (nw !== conf || nw.length < 6) {
-                fb.textContent = 'New passwords must match and be at least 6 characters.';
-                fb.className = 'rounded-xl p-3 text-xs border bg-rose-50 border-rose-200 text-rose-800';
-                fb.classList.remove('hidden');
-                return;
-            }
-
-            const newSalt = generateHexSalt(16);
-            user.salt = newSalt;
-            user.passwordHash = await hashPasswordWithSalt(nw, newSalt);
-            saveLocalAccounts();
-            closeChangePasswordModal();
-        };
-
-        window.closeInitialSetupModal = function() {
-            document.getElementById('initial-setup-modal').classList.add('hidden');
-        };
-
-        window.handleInitialAdminSetup = function(event) {
-            event.preventDefault();
-            closeInitialSetupModal();
-        };
-
-        // =========================================================
-        // STRICT REAL-TIME INPUT SANITIZATION & VALIDATION
-        // =========================================================
-        window.sanitizeTextOnly = function(input) {
-            // Allow letters (including accented characters), spaces, periods, hyphens, and apostrophes only
-            input.value = input.value.replace(/[^a-zA-Z\u00C0-\u024F\s.'-]/g, '');
-        };
-
-        window.sanitizeDigitsOnly = function(input) {
-            // Strip everything except 0-9 digits
-            input.value = input.value.replace(/[^0-9]/g, '');
-        };
-
-        window.sanitizeDecimalOnly = function(input) {
-            // Allow digits and at most one decimal point
-            let cleaned = input.value.replace(/[^0-9.]/g, '');
-            const parts = cleaned.split('.');
-            if (parts.length > 2) {
-                cleaned = parts[0] + '.' + parts.slice(1).join('');
-            }
-            input.value = cleaned;
-        };
-
-        function isValidIsoDate(dateStr) {
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
-            const parsed = new Date(dateStr + 'T00:00:00');
-            if (Number.isNaN(parsed.getTime())) return false;
-            const year = parsed.getFullYear();
-            return year >= 1950 && year <= 2012;
-        }
-
-        function validateRegistrationForm() {
-            let isValid = true;
-            const rules = [
-                { id: 'fullName', check: v => /^[a-zA-Z\u00C0-\u024F\s.'-]{2,}$/.test(v.trim()) },
-                { id: 'dob', check: v => isValidIsoDate(v.trim()) },
-                { id: 'email', check: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) },
-                { id: 'phone', check: v => /^\d{7,15}$/.test(v.trim()) },
-                { id: 'school', check: v => /^[a-zA-Z\u00C0-\u024F\s.'-]{2,}$/.test(v.trim()) },
-                { id: 'course', check: v => /^[a-zA-Z\u00C0-\u024F\s.'-]{2,}$/.test(v.trim()) },
-                { id: 'yearLevel', check: v => v !== '' },
-                {
-                    id: 'gpa',
-                    check: v => {
-                        if (!/^\d+(\.\d{1,2})?$/.test(v.trim())) return false;
-                        const num = parseFloat(v.trim());
-                        return !Number.isNaN(num) && num >= 1.0 && num <= 5.0;
-                    }
-                },
-                { id: 'incomeBracket', check: v => v !== '' },
-                { id: 'statement', check: v => v.trim().length >= 30 }
-            ];
-
-            rules.forEach(rule => {
-                const input = document.getElementById(rule.id);
-                const errEl = document.getElementById(`err-${rule.id}`);
-                if (!rule.check(input.value)) {
-                    isValid = false;
-                    input.classList.add('border-rose-500', 'bg-rose-50/30');
-                    errEl.classList.remove('hidden');
-                } else {
-                    input.classList.remove('border-rose-500', 'bg-rose-50/30');
-                    errEl.classList.add('hidden');
-                }
-            });
-
-            const certify = document.getElementById('certify');
-            const errCertify = document.getElementById('err-certify');
-            if (!certify.checked) {
-                isValid = false;
-                errCertify.classList.remove('hidden');
-            } else {
-                errCertify.classList.add('hidden');
-            }
-
-            return isValid;
-        }
-
-        window.handleRegistrationSubmit = async function(event) {
-            event.preventDefault();
-            hideAlert();
-
-            if (!validateRegistrationForm()) {
-                showAlert('warning', 'Incomplete Application Fields', 'Please review and complete all highlighted required fields before submitting.');
-                return;
-            }
-
-            const verifyingModal = document.getElementById('verifying-modal');
-            const submitBtn = document.getElementById('submit-btn');
-            verifyingModal.classList.remove('hidden');
-            submitBtn.disabled = true;
-
-            const emailVal = document.getElementById('email').value.trim();
-            const isDuplicate = appState.applicants.some(
-                a => a.email.toLowerCase() === emailVal.toLowerCase() && a.status !== 'Rejected'
-            );
-
-            if (isDuplicate) {
-                verifyingModal.classList.add('hidden');
-                submitBtn.disabled = false;
-                showAlert(
-                    'warning',
-                    'Duplicate Application Detected',
-                    `An active scholarship slot is already registered under ${emailVal}. Only one active slot per applicant is permitted.`
-                );
-                return;
-            }
-
-            const refId = `SCH-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-            const nowStr = new Date().toLocaleString('en-US', {
-                month: 'short', day: 'numeric', year: 'numeric',
-                hour: '2-digit', minute: '2-digit'
-            });
-
-            const newApplication = {
-                refId,
-                slotNumber: getActiveClaimedCount() + 1,
-                fullName: document.getElementById('fullName').value.trim(),
-                dob: document.getElementById('dob').value.trim(),
-                email: emailVal,
-                phone: document.getElementById('phone').value.trim(),
-                school: document.getElementById('school').value.trim(),
-                course: document.getElementById('course').value.trim(),
-                yearLevel: document.getElementById('yearLevel').value,
-                gpa: document.getElementById('gpa').value.trim(),
-                incomeBracket: document.getElementById('incomeBracket').value,
-                statement: document.getElementById('statement').value.trim(),
-                status: 'Slot Reserved',
-                submittedAt: nowStr,
-                createdAtMs: Date.now()
-            };
-
-            try {
-                if (useCloudSync && db) {
-                    await runTransaction(db, async (transaction) => {
-                        const settingsRef = getSettingsDocRef();
-                        const settingsSnap = await transaction.get(settingsRef);
-                        const liveMaxSlots = settingsSnap.exists() ? settingsSnap.data().maxSlots : appState.maxSlots;
-
-                        const activeCount = appState.applicants.filter(a => a.status !== 'Rejected').length;
-                        if (activeCount >= liveMaxSlots) {
-                            throw new Error('QUOTA_FULL');
-                        }
-
-                        newApplication.slotNumber = activeCount + 1;
-                        const appDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'applicants', newApplication.refId);
-                        transaction.set(appDocRef, newApplication);
-                    });
-                } else {
-                    appState = loadLocalState();
-                    if (getRemainingSlots() <= 0) {
-                        throw new Error('QUOTA_FULL');
-                    }
-                    newApplication.slotNumber = getActiveClaimedCount() + 1;
-                    appState.applicants.unshift(newApplication);
-                    saveLocalState();
-                }
-
-                verifyingModal.classList.add('hidden');
-                submitBtn.disabled = false;
-                displayOfficialReceipt(newApplication);
-                refreshAllUI();
-            } catch (err) {
-                verifyingModal.classList.add('hidden');
-                submitBtn.disabled = false;
-                refreshAllUI();
-                if (err.message === 'QUOTA_FULL') {
-                    showAlert(
-                        'error',
-                        'Slot Verification Failed — Quota Reached',
-                        'We are sorry! The last remaining scholarship slot was claimed just moments before your submission. You may join the Priority Waitlist below.'
-                    );
-                } else {
-                    showAlert('error', 'Submission Error', err.message || 'Could not complete registration.');
-                }
-            }
-        };
-
-        function displayOfficialReceipt(record) {
-            currentReceiptRefId = record.refId;
-
-            document.getElementById('rec-ref-id').textContent = record.refId;
-            document.getElementById('rec-timestamp').textContent = record.submittedAt;
-            document.getElementById('rec-name').textContent = record.fullName;
-            document.getElementById('rec-dob').textContent = record.dob || 'N/A';
-            document.getElementById('rec-email').textContent = record.email;
-            document.getElementById('rec-phone').textContent = record.phone;
-            document.getElementById('rec-slot-num').textContent = `Slot #${record.slotNumber} of ${appState.maxSlots} (Verified)`;
-            document.getElementById('rec-school').textContent = record.school;
-            document.getElementById('rec-course-year').textContent = `${record.course} — ${record.yearLevel}`;
-            document.getElementById('rec-gpa').textContent = record.gpa;
-            document.getElementById('rec-income').textContent = record.incomeBracket;
-            document.getElementById('rec-statement').textContent = `"${record.statement}"`;
-
-            document.getElementById('registration-form-container').classList.add('hidden');
-            document.getElementById('slots-full-container').classList.add('hidden');
-            document.getElementById('receipt-container').classList.remove('hidden');
-            document.getElementById('receipt-container').scrollIntoView({ behavior: 'smooth', block: 'start' });
-            lucide.createIcons();
-        }
-
-        window.registerAnotherApplicant = function() {
-            document.getElementById('scholarship-form').reset();
-            updateCharCount(document.getElementById('statement'));
-            document.getElementById('receipt-container').classList.add('hidden');
-            hideAlert();
-            refreshAllUI();
-        };
-
-        window.copyReferenceId = function() {
-            const tempInput = document.createElement('input');
-            tempInput.value = currentReceiptRefId;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-
-            const btnText = document.getElementById('copy-ref-btn-text');
-            btnText.textContent = 'Copied!';
-            setTimeout(() => {
-                btnText.textContent = 'Copy Reference ID';
-            }, 2000);
-        };
-
-        // =========================================================
-        // WAITLIST HANDLER (WHEN SLOTS === 0)
-        // =========================================================
-        window.handleWaitlistSubmit = async function(event) {
-            event.preventDefault();
-            const name = document.getElementById('wl-name').value.trim();
-            const email = document.getElementById('wl-email').value.trim();
-            const school = document.getElementById('wl-school').value.trim();
-
-            if (!name || !email || !school) return;
-
-            if (appState.waitlist.some(w => w.email.toLowerCase() === email.toLowerCase())) {
-                showAlert('warning', 'Already on Waitlist', `${email} is already registered in our priority waitlist queue.`);
-                return;
-            }
-
-            const entry = {
-                id: 'WL-' + Date.now(),
-                name,
-                email,
-                school,
-                joinedAt: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                createdAtMs: Date.now()
-            };
-
-            if (useCloudSync && db) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'waitlist', entry.id), entry);
-            } else {
-                appState.waitlist.push(entry);
-                saveLocalState();
-            }
-
-            document.getElementById('waitlist-form-box').classList.add('hidden');
-            document.getElementById('waitlist-success-box').classList.remove('hidden');
-            document.getElementById('waitlist-confirm-text').textContent =
-                `You are #${appState.waitlist.length} in the priority queue (${email}).`;
-            refreshAllUI();
-        };
-
-        // =========================================================
-        // ORGANIZER DASHBOARD LOGIC (RBAC ENFORCED)
-        // =========================================================
-        function renderAdminDashboard() {
-            const total = appState.maxSlots;
-            const taken = getActiveClaimedCount();
-            const verified = appState.applicants.filter(a => a.status === 'Verified Scholar').length;
-
-            document.getElementById('admin-max-slots-input').value = total;
-            document.getElementById('admin-slots-summary').textContent = `${taken} / ${total}`;
-            document.getElementById('stat-total-registered').textContent = appState.applicants.length;
-            document.getElementById('stat-verified-count').textContent = verified;
-            document.getElementById('stat-waitlist-count').textContent = appState.waitlist.length;
-
-            renderAdminTable();
-            renderWaitlistTable();
-        }
-
-        window.updateMaxSlots = async function() {
-            if (!getCurrentPermissions().canEditSlotLimit) return;
-
-            const input = document.getElementById('admin-max-slots-input');
-            const newMax = parseInt(input.value, 10);
-            const taken = getActiveClaimedCount();
-
-            if (isNaN(newMax) || newMax < 1) {
-                input.value = appState.maxSlots;
-                return;
-            }
-            if (newMax < taken) {
-                showAlert('warning', 'Cannot Reduce Below Active Claimed Slots', `There are currently ${taken} active slot holders. Delete or reject applicants first before reducing capacity below ${taken}.`);
-                input.value = appState.maxSlots;
-                return;
-            }
-
-            appState.maxSlots = newMax;
-            saveLocalState();
-
-            if (useCloudSync && db) {
-                await setDoc(getSettingsDocRef(), { maxSlots: newMax }, { merge: true });
-            }
-
-            refreshAllUI();
-        };
-
-        window.renderAdminTable = function() {
-            const query = document.getElementById('admin-search').value.toLowerCase().trim();
-            const statusFilter = document.getElementById('admin-status-filter').value;
-            const tbody = document.getElementById('applicants-table-body');
-            const emptyState = document.getElementById('admin-empty-state');
-            const canManage = getCurrentPermissions().canManageApplicants;
-
-            const filtered = appState.applicants.filter(app => {
-                const matchesStatus = statusFilter === 'ALL' || app.status === statusFilter;
-                const matchesQuery =
-                    app.fullName.toLowerCase().includes(query) ||
-                    app.refId.toLowerCase().includes(query) ||
-                    app.school.toLowerCase().includes(query) ||
-                    app.email.toLowerCase().includes(query);
-                return matchesStatus && matchesQuery;
-            });
-
-            if (filtered.length === 0) {
-                tbody.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            tbody.innerHTML = filtered.map(app => {
-                let badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
-                if (app.status === 'Verified Scholar') {
-                    badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                } else if (app.status === 'Rejected') {
-                    badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
-                }
-
-                return `
-                    <tr class="hover:bg-slate-50/80 transition">
-                        <td class="py-3.5 px-4 font-mono text-xs font-bold text-indigo-700 whitespace-nowrap">${escapeHtml(app.refId)}</td>
-                        <td class="py-3.5 px-4">
-                            <div class="font-semibold text-slate-900">${escapeHtml(app.fullName)}</div>
-                            <div class="text-xs text-slate-500">${escapeHtml(app.email)}${app.dob ? ` • DOB: ${escapeHtml(app.dob)}` : ''}</div>
-                        </td>
-                        <td class="py-3.5 px-4">
-                            <div class="text-slate-800 font-medium text-xs sm:text-sm">${escapeHtml(app.school)}</div>
-                            <div class="text-xs text-slate-500">${escapeHtml(app.course)} • GPA: <strong>${escapeHtml(app.gpa)}</strong></div>
-                        </td>
-                        <td class="py-3.5 px-4 text-xs text-slate-600">${escapeHtml(app.incomeBracket)}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badgeClass}">
-                                ${escapeHtml(app.status)}
-                            </span>
-                        </td>
-                        <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1.5">
-                                <button onclick="inspectApplicant('${escapeHtml(app.refId)}')" title="Inspect Full Application" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition">
-                                    <i data-lucide="eye" class="w-4 h-4"></i>
-                                </button>
-                                ${canManage && app.status !== 'Verified Scholar' ? `
-                                    <button onclick="approveApplicant('${escapeHtml(app.refId)}')" title="Verify Scholar" class="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition">
-                                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                                    </button>
-                                ` : ''}
-                                ${canManage && app.status !== 'Rejected' ? `
-                                    <button onclick="rejectApplicant('${escapeHtml(app.refId)}')" title="Reject Application & Release Slot" class="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 transition">
-                                        <i data-lucide="user-x" class="w-4 h-4"></i>
-                                    </button>
-                                ` : ''}
-                                ${canManage ? `
-                                    <button onclick="promptDeleteApplicant('${escapeHtml(app.refId)}')" title="Delete & Release Slot" class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition">
-                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                    </button>
-                                ` : ''}
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
-            lucide.createIcons();
-        };
-
-        function renderWaitlistTable() {
-            const section = document.getElementById('admin-waitlist-section');
-            const tbody = document.getElementById('waitlist-table-body');
-            const pill = document.getElementById('waitlist-badge-pill');
-            const canManage = getCurrentPermissions().canManageApplicants;
-
-            if (appState.waitlist.length === 0) {
-                section.classList.add('hidden');
-                return;
-            }
-
-            section.classList.remove('hidden');
-            pill.textContent = `${appState.waitlist.length} Waiting`;
-
-            tbody.innerHTML = appState.waitlist.map((w, idx) => `
-                <tr class="hover:bg-amber-50/30 transition">
-                    <td class="py-3 px-4 font-bold text-amber-700 text-xs">#${idx + 1}</td>
-                    <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(w.name)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(w.email)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-700">${escapeHtml(w.school)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(w.joinedAt)}</td>
-                    <td class="py-3 px-4 text-right">
-                        ${canManage
-                            ? `<button onclick="promoteWaitlist('${escapeHtml(w.id)}')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white transition">
-                                 Promote to Slot
-                               </button>`
-                            : `<span class="text-xs text-slate-400 italic">View Only</span>`
-                        }
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        window.approveApplicant = async function(refId) {
-            if (!getCurrentPermissions().canManageApplicants) return;
-            const app = appState.applicants.find(a => a.refId === refId);
-            if (!app) return;
-
-            if (app.status === 'Rejected' && getRemainingSlots() <= 0) {
-                openConfirmModal(
-                    'No Available Slots',
-                    'Cannot re-activate this applicant because all scholarship slots are currently full. Release a slot or increase capacity first.',
-                    () => {}
-                );
-                return;
-            }
-
-            app.status = 'Verified Scholar';
-            saveLocalState();
-            if (useCloudSync && db) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applicants', refId), app, { merge: true });
-            }
-            refreshAllUI();
-        };
-
-        window.rejectApplicant = function(refId) {
-            if (!getCurrentPermissions().canManageApplicants) return;
-            const app = appState.applicants.find(a => a.refId === refId);
-            if (!app) return;
-            openConfirmModal(
-                'Reject Application & Release Slot',
-                `Mark ${app.fullName} (${refId}) as Rejected? Their record will remain for auditing, and 1 scholarship slot will immediately return to the live pool.`,
-                async () => {
-                    app.status = 'Rejected';
-                    saveLocalState();
-                    if (useCloudSync && db) {
-                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applicants', refId), app, { merge: true });
-                    }
-                    refreshAllUI();
-                }
-            );
-        };
-
-        window.promptDeleteApplicant = function(refId) {
-            if (!getCurrentPermissions().canManageApplicants) return;
-            const app = appState.applicants.find(a => a.refId === refId);
-            if (!app) return;
-            openConfirmModal(
-                'Delete Registration & Release Slot',
-                `Are you sure you want to remove ${app.fullName} (${refId})? Their scholarship slot will be immediately released back into the live pool.`,
-                async () => {
-                    appState.applicants = appState.applicants.filter(a => a.refId !== refId);
-                    saveLocalState();
-                    if (useCloudSync && db) {
-                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applicants', refId));
-                    }
-                    refreshAllUI();
-                }
-            );
-        };
-
-        window.promoteWaitlist = async function(wlId) {
-            if (!getCurrentPermissions().canManageApplicants) return;
-            if (getRemainingSlots() <= 0) {
-                openConfirmModal(
-                    'All Slots Currently Full',
-                    'To promote a waitlisted student, either increase the Slot Capacity Limit or reject/delete an existing registrant to free up a slot.',
-                    () => {}
-                );
-                return;
-            }
-
-            const entry = appState.waitlist.find(w => w.id === wlId);
-            if (!entry) return;
-
-            const promotedRecord = {
-                refId: `SCH-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-                slotNumber: getActiveClaimedCount() + 1,
-                fullName: entry.name,
-                dob: '2005-01-01',
-                email: entry.email,
-                phone: 'Pending Verification',
-                school: entry.school,
-                course: 'Waitlist Promoted Scholar',
-                yearLevel: '1st Year (Incoming Freshman)',
-                gpa: 'Pending',
-                incomeBracket: 'Pending Verification',
-                statement: 'Promoted from priority waitlist upon slot availability.',
-                status: 'Slot Reserved',
-                submittedAt: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                createdAtMs: Date.now()
-            };
-
-            appState.applicants.unshift(promotedRecord);
-            appState.waitlist = appState.waitlist.filter(w => w.id !== wlId);
-            saveLocalState();
-
-            if (useCloudSync && db) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applicants', promotedRecord.refId), promotedRecord);
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'waitlist', wlId));
-            }
-            refreshAllUI();
-        };
-
-        window.inspectApplicant = function(refId) {
-            const app = appState.applicants.find(a => a.refId === refId);
-            if (!app) return;
-
-            document.getElementById('modal-ref-id').textContent = `${app.refId} • Submitted ${app.submittedAt}`;
-            document.getElementById('modal-applicant-name').textContent = app.fullName;
-            document.getElementById('modal-detail-body').innerHTML = `
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 text-xs">
-                    <div><span class="text-slate-400 block">Date of Birth</span><strong class="text-slate-800">${escapeHtml(app.dob || 'N/A')}</strong></div>
-                    <div><span class="text-slate-400 block">Email</span><strong class="text-slate-800 break-all">${escapeHtml(app.email)}</strong></div>
-                    <div><span class="text-slate-400 block">Phone</span><strong class="text-slate-800">${escapeHtml(app.phone)}</strong></div>
-                    <div><span class="text-slate-400 block">Institution</span><strong class="text-slate-800">${escapeHtml(app.school)}</strong></div>
-                    <div><span class="text-slate-400 block">Course & Year</span><strong class="text-slate-800">${escapeHtml(app.course)} (${escapeHtml(app.yearLevel)})</strong></div>
-                    <div><span class="text-slate-400 block">GPA / GWA</span><strong class="text-slate-800">${escapeHtml(app.gpa)}</strong></div>
-                    <div><span class="text-slate-400 block">Income Bracket</span><strong class="text-slate-800">${escapeHtml(app.incomeBracket)}</strong></div>
-                    <div><span class="text-slate-400 block">Application Status</span><strong class="text-indigo-700">${escapeHtml(app.status)}</strong></div>
-                </div>
-                <div>
-                    <span class="text-xs font-semibold text-slate-500 block mb-1">Statement of Purpose</span>
-                    <p class="text-xs sm:text-sm text-slate-700 bg-white border border-slate-200 rounded-xl p-3.5 leading-relaxed">${escapeHtml(app.statement)}</p>
-                </div>
-            `;
-            document.getElementById('detail-modal').classList.remove('hidden');
-        };
-
-        window.closeDetailModal = function() {
-            document.getElementById('detail-modal').classList.add('hidden');
-        };
-
-        window.simulateFillSlots = async function() {
-            if (!getCurrentPermissions().canManageApplicants) return;
-            const remaining = getRemainingSlots();
-            if (remaining <= 0) return;
-
-            const sampleNames = ['Camille Rose Bautista', 'Rafael Antonio Lim', 'Sofia Isabel Tan', 'Gabriel Luis Cruz', 'Patricia Mae Navarro'];
-            const sampleSchools = ['De La Salle University', 'University of Santo Tomas', 'Mapúa University', 'Polytechnic University of the Philippines', 'Ateneo de Manila University'];
-
-            for (let i = 0; i < remaining; i++) {
-                const idx = (appState.applicants.length + i) % sampleNames.length;
-                const rec = {
-                    refId: `SCH-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-                    slotNumber: getActiveClaimedCount() + 1,
-                    fullName: sampleNames[idx],
-                    dob: '2004-08-19',
-                    email: `applicant${Date.now()}_${i}@university.edu`,
-                    phone: '+63 917 800 1122',
-                    school: sampleSchools[idx],
-                    course: 'BS Information Technology',
-                    yearLevel: '2nd Year (Sophomore)',
-                    gpa: '1.50 GWA',
-                    incomeBracket: '₱150,000 – ₱300,000 ($3,000 – $6,000)',
-                    statement: 'Simulated student entry generated to demonstrate automatic slot lock and priority waitlist behavior when maximum quota is reached.',
-                    status: 'Slot Reserved',
-                    submittedAt: new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                    createdAtMs: Date.now() + i
-                };
-                appState.applicants.unshift(rec);
-                if (useCloudSync && db) {
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applicants', rec.refId), rec);
-                }
-            }
-            saveLocalState();
-            refreshAllUI();
-        };
-
-        window.openResetModal = function() {
-            if (!getCurrentPermissions().canCreateAccounts) return;
-            openConfirmModal(
-                'Reset Demo Data',
-                'This will restore the default 5-slot quota and initial sample applicants, clearing all newly submitted entries and waitlist records.',
-                async () => {
-                    if (useCloudSync && db) {
-                        for (const app of appState.applicants) {
-                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applicants', app.refId));
-                        }
-                        for (const w of appState.waitlist) {
-                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'waitlist', w.id));
-                        }
-                        await setDoc(getSettingsDocRef(), { maxSlots: DEFAULT_STATE.maxSlots });
-                        for (const seedApp of DEFAULT_STATE.applicants) {
-                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'applicants', seedApp.refId), seedApp);
-                        }
-                    }
-                    appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
-                    saveLocalState();
-                    document.getElementById('waitlist-form-box').classList.remove('hidden');
-                    document.getElementById('waitlist-success-box').classList.add('hidden');
-                    refreshAllUI();
-                }
-            );
-        };
-
-        window.exportToCSV = function() {
-            const headers = ['Ref ID', 'Slot #', 'Full Name', 'Date of Birth', 'Email', 'Phone', 'School', 'Course', 'Year Level', 'GPA', 'Income Bracket', 'Status', 'Submitted At'];
-            const rows = appState.applicants.map(a => [
-                a.refId, a.slotNumber, a.fullName, a.dob || '', a.email, a.phone, a.school, a.course, a.yearLevel, a.gpa, a.incomeBracket, a.status, a.submittedAt
-            ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
-
-            const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
-            const encodedUri = encodeURI(csvContent);
-            const link = document.createElement('a');
-            link.setAttribute('href', encodedUri);
-            link.setAttribute('download', `MicroSlot_Applicants_${new Date().toISOString().slice(0, 10)}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        };
-
-        // =========================================================
-        // CUSTOM CONFIRM MODAL & ESCAPING HELPERS
-        // =========================================================
-        function openConfirmModal(title, desc, onConfirm) {
-            document.getElementById('confirm-modal-title').textContent = title;
-            document.getElementById('confirm-modal-desc').textContent = desc;
-            pendingConfirmCallback = onConfirm;
-            document.getElementById('confirm-modal').classList.remove('hidden');
-            lucide.createIcons();
-        }
-
-        window.closeConfirmModal = function() {
-            document.getElementById('confirm-modal').classList.add('hidden');
-            pendingConfirmCallback = null;
-        };
-
-        document.getElementById('confirm-modal-action-btn').addEventListener('click', () => {
-            if (typeof pendingConfirmCallback === 'function') {
-                pendingConfirmCallback();
-            }
-            closeConfirmModal();
-        });
-
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        // Initialize application
-        async function bootMicroSlotApp() {
-            try {
-                await ensureDefaultHashesInitialized();
-                updateAdminNavLockState();
-                refreshAllUI();
-                await initFirebaseSync();
-            } catch (err) {
-                console.error('MicroSlot initialization error:', err);
-                refreshAllUI();
-            }
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', bootMicroSlotApp);
-        } else {
-            bootMicroSlotApp();
-        }
-    </script>
-</body>
-</html>
+// ... existing code ... -->
